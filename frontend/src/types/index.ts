@@ -1,14 +1,11 @@
 export interface User {
   id: string
+  clerkUserId?: string | null
   name: string
   email: string
+  imageUrl?: string | null
   created_at: string
-}
-
-export interface TokenResponse {
-  access_token: string
-  token_type: string
-  user: User
+  updated_at?: string
 }
 
 export type ExperienceLevel = 'student' | 'fresh-graduate' | 'early-career'

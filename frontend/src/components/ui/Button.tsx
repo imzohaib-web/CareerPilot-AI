@@ -14,21 +14,21 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantStyles: Record<ButtonVariant, string> = {
   primary:
-    'bg-slate-900 text-white hover:bg-slate-800 active:bg-slate-950 border border-transparent shadow-xs',
+    'bg-[#181715] text-white hover:bg-[#292524] active:bg-[#11100E] border border-transparent shadow-xs',
   brand:
-    'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800 border border-transparent shadow-xs',
+    'bg-[#181715] text-white hover:bg-[#292524] active:bg-[#11100E] border border-transparent shadow-xs',
   secondary:
-    'bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 border border-slate-300 shadow-xs',
+    'bg-white text-[#181715] hover:bg-[#FAF9F6] active:bg-[#F5F3EE] border border-[#D4D0C7] shadow-xs',
   ghost:
-    'bg-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-900 active:bg-slate-200 border border-transparent',
+    'bg-transparent text-[#44403C] hover:bg-[#EFECE4]/70 hover:text-[#181715] active:bg-[#EFECE4] border border-transparent',
   danger:
-    'bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 border border-transparent shadow-xs',
+    'bg-red-700 text-white hover:bg-red-800 active:bg-red-900 border border-transparent shadow-xs',
 }
 
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: 'text-xs px-2.5 py-1.5 gap-1.5 rounded-md min-h-[32px]',
-  md: 'text-xs sm:text-sm px-3.5 py-2 gap-2 rounded-lg min-h-[38px]',
-  lg: 'text-sm sm:text-base px-5 py-2.5 gap-2.5 rounded-lg min-h-[44px]',
+  sm: 'text-xs px-3 py-1.5 gap-1.5 rounded-md min-h-[32px]',
+  md: 'text-xs sm:text-sm px-3.5 py-2 gap-2 rounded-lg min-h-[36px]',
+  lg: 'text-sm px-5 py-2.5 gap-2 rounded-lg min-h-[42px]',
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -53,7 +53,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={isDisabled}
         aria-busy={isLoading}
-        className={`inline-flex items-center justify-center font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:opacity-50 disabled:pointer-events-none select-none active:scale-[0.99] ${
+        className={`inline-flex items-center justify-center whitespace-nowrap font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:opacity-50 disabled:pointer-events-none select-none active:scale-[0.99] ${
           variantStyles[variant]
         } ${sizeStyles[size]} ${className}`}
         {...props}

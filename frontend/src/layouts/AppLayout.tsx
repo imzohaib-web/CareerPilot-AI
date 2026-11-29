@@ -14,7 +14,6 @@ import {
   Menu,
   X,
   Compass,
-  Bell,
   CalendarDays,
   Search,
   ChevronLeft,
@@ -28,6 +27,7 @@ import {
 
 import { useAuth } from '../context/AuthContext'
 import { formatDisplayName } from '../utils/formatters'
+import { getModuleCompletionMap, getShortcutHint } from '../utils/dashboardStatus'
 import * as progressService from '../services/progress'
 import type { DashboardResponse } from '../types'
 import { CommandPalette } from '../components/ui/CommandPalette'
@@ -48,47 +48,35 @@ interface NavGroupDef {
 
 const NAV_GROUPS: NavGroupDef[] = [
   {
-    name: 'Overview',
+    name: 'Workspace',
     items: [
       { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     ],
   },
   {
-    name: 'Build',
+    name: 'Preparation',
     items: [
       { to: '/profile', label: 'Profile', icon: User, moduleKey: 'profile' },
       { to: '/resume', label: 'Resume', icon: FileText, moduleKey: 'resume' },
       { to: '/skill-gap', label: 'Skill Gap', icon: Target, moduleKey: 'skillgap' },
-    ],
-  },
-  {
-    name: 'Learn',
-    items: [
       { to: '/roadmap', label: 'Roadmap', icon: Map, moduleKey: 'roadmap' },
-      { to: '/calendar', label: 'Learning Calendar', icon: CalendarDays },
-      { to: '/alerts', label: 'Learning Alerts', icon: Bell },
-      { to: '/mentor', label: 'AI Mentor', icon: MessageSquare },
     ],
   },
   {
-    name: 'Practice',
+    name: 'Practice & Guidance',
     items: [
       { to: '/interview', label: 'Mock Interview', icon: Video, moduleKey: 'interview' },
-    ],
-  },
-  {
-    name: 'Knowledge',
-    items: [
-      { to: '/rag', label: 'RAG Advisor', icon: BookOpen, moduleKey: 'rag' },
+      { to: '/mentor', label: 'AI Mentor', icon: MessageSquare },
+      { to: '/calendar', label: 'Study calendar', icon: CalendarDays },
+      { to: '/rag', label: 'Knowledge Base', icon: BookOpen, moduleKey: 'rag' },
     ],
   },
 ]
 
-// Mobile bottom bar items (5 primary items)
+// Mobile bottom bar items (4 primary items + More button = 5 columns)
 const MOBILE_BOTTOM_ITEMS: NavItemDef[] = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/roadmap', label: 'Roadmap', icon: Map },
-  { to: '/alerts', label: 'Alerts', icon: Bell },
   { to: '/mentor', label: 'Mentor', icon: MessageSquare },
   { to: '/interview', label: 'Interview', icon: Video },
 ]
@@ -96,7 +84,7 @@ const MOBILE_BOTTOM_ITEMS: NavItemDef[] = [
 const SIDEBAR_STORAGE_KEY = 'careerpilot_sidebar_collapsed'
 
 export function AppLayout() {
-  const { user, logout } = useAuth()
+  const { user, logout, isAuthenticated } = useAuth()
   const location = useLocation()
   const shouldReduceMotion = useReducedMotion()
 
@@ -132,6 +120,10 @@ export function AppLayout() {
   const [dashboardData, setDashboardData] = useState<DashboardResponse | null>(null)
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      setDashboardData(null)
+      return
+    }
     let cancelled = false
     async function loadCompletionStats() {
       try {
@@ -145,27 +137,18 @@ export function AppLayout() {
     return () => {
       cancelled = true
     }
-  }, [location.pathname])
+  }, [isAuthenticated, location.pathname])
 
-  // Helper: Is module considered completed?
+  // Helper: Is module considered completed? Uses shared source of truth.
+  const completionMap = getModuleCompletionMap(dashboardData)
+  const shortcutHint = getShortcutHint()
+
   function isModuleCompleted(key?: string): boolean {
     if (!key || !dashboardData) return false
-    switch (key) {
-      case 'profile':
-        return Boolean(dashboardData.profile.has_profile && dashboardData.profile.completeness >= 80)
-      case 'resume':
-        return Boolean(dashboardData.resume.has_analysis)
-      case 'skillgap':
-        return Boolean(dashboardData.resume.has_analysis)
-      case 'roadmap':
-        return Boolean(dashboardData.roadmap?.has_roadmap && (dashboardData.roadmap.completion_percentage ?? 0) > 0)
-      case 'interview':
-        return Boolean(dashboardData.interview?.has_interview)
-      case 'rag':
-        return true
-      default:
-        return false
+    if (key in completionMap) {
+      return completionMap[key as keyof typeof completionMap] === 'completed'
     }
+    return false
   }
 
   // 4. Global Offline Banner State
@@ -236,11 +219,11 @@ export function AppLayout() {
   const currentBreadcrumbs = getBreadcrumbsForPath(location.pathname)
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-800 antialiased selection:bg-brand-500/20 selection:text-brand-900">
+    <div className="min-h-screen bg-[#F7F5F0] flex flex-col font-sans text-[#181715] antialiased selection:bg-[#181715]/10 selection:text-[#181715]">
       {/* ── A. Skip to Main Content Link ─────────────────────────────────── */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-slate-900 focus:text-white focus:rounded-lg focus:font-semibold focus:shadow-elevation-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#181715] focus:text-white focus:rounded-lg focus:font-medium focus:shadow-elevation-3 focus:outline-none focus:ring-2 focus:ring-[#181715]"
       >
         Skip to main content
       </a>
@@ -250,7 +233,7 @@ export function AppLayout() {
         <div
           role="progressbar"
           aria-label="Route loading"
-          className="fixed top-0 left-0 right-0 z-50 h-[2.5px] bg-gradient-to-r from-brand-500 via-brand-600 to-indigo-500 animate-pulse"
+          className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-[#181715] animate-pulse"
         />
       )}
 
@@ -283,26 +266,23 @@ export function AppLayout() {
         {/* ═══════════════════════════════════════════════════════════════════ */}
         <aside
           aria-label="Main Navigation"
-          className={`hidden lg:flex flex-col border-r border-slate-200/90 bg-white z-30 transition-all duration-250 ease-smooth sticky top-0 h-screen shrink-0 select-none ${
-            isCollapsed ? 'w-[72px]' : 'w-[240px]'
+          className={`hidden lg:flex flex-col border-r border-[#E3E0D8] bg-white z-30 transition-all duration-200 ease-smooth sticky top-0 h-screen shrink-0 select-none ${
+            isCollapsed ? 'w-[68px]' : 'w-[232px]'
           }`}
         >
           {/* Sidebar Brand Header */}
-          <div className="h-15 flex items-center justify-between px-4 border-b border-slate-100">
+          <div className="h-14 flex items-center justify-between px-4 border-b border-[#EDEAE2]">
             <Link
               to="/"
-              className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded-lg p-1 transition"
+              className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] rounded-lg p-0.5 transition"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 text-white shadow-xs shrink-0">
-                <Compass className="h-4.5 w-4.5 text-indigo-400" />
+              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#181715] text-white shrink-0">
+                <Compass className="h-4 w-4 text-white" />
               </div>
               {!isCollapsed && (
                 <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-bold tracking-tight text-slate-900 truncate">
+                  <span className="text-sm font-semibold tracking-tight text-[#181715] truncate">
                     CareerPilot
-                  </span>
-                  <span className="text-[10px] text-slate-600 font-medium leading-none">
-                    AI Career Coach
                   </span>
                 </div>
               )}
@@ -313,7 +293,7 @@ export function AppLayout() {
                 type="button"
                 onClick={toggleSidebar}
                 aria-label="Collapse sidebar"
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+                className="p-1.5 rounded-md text-[#78716C] hover:text-[#181715] hover:bg-[#F5F3EE] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715]"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -325,7 +305,7 @@ export function AppLayout() {
             {NAV_GROUPS.map((group) => (
               <div key={group.name} className="space-y-1">
                 {!isCollapsed && (
-                  <span className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-600 block mb-1.5">
+                  <span className="px-2.5 text-[11px] font-medium text-[#78716C] block mb-1">
                     {group.name}
                   </span>
                 )}
@@ -341,14 +321,14 @@ export function AppLayout() {
                         end={item.to === '/'}
                         aria-current={location.pathname === item.to ? 'page' : undefined}
                         className={({ isActive }) =>
-                          `group relative flex items-center gap-3 rounded-lg text-xs transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 ${
+                          `group relative flex items-center gap-2.5 rounded-lg text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] ${
                             isCollapsed
-                              ? 'justify-center py-2.5 px-2'
-                              : 'px-3 py-2'
+                              ? 'justify-center py-2 px-2'
+                              : 'px-2.5 py-1.5'
                           } ${
                             isActive
-                              ? 'bg-brand-50 text-brand-950 font-bold border-l-4 border-brand-600 shadow-2xs'
-                              : 'text-slate-600 font-medium hover:text-slate-900 hover:bg-slate-100/70 border-l-4 border-transparent'
+                              ? 'bg-[#F5F3EE] text-[#181715] font-medium'
+                              : 'text-[#57534E] font-normal hover:text-[#181715] hover:bg-[#FAF9F6]'
                           }`
                         }
                       >
@@ -356,7 +336,7 @@ export function AppLayout() {
                           const iconContent = (
                             <Icon
                               className={`h-4 w-4 shrink-0 transition-colors ${
-                                isActive ? 'text-brand-700' : 'text-slate-400 group-hover:text-slate-700'
+                                isActive ? 'text-[#181715]' : 'text-[#78716C] group-hover:text-[#181715]'
                               }`}
                             />
                           )
@@ -369,7 +349,7 @@ export function AppLayout() {
                                     {iconContent}
                                     {isCompleted && (
                                       <span
-                                        className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white"
+                                        className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-emerald-600 ring-2 ring-white"
                                         aria-label="Completed"
                                       />
                                     )}
@@ -382,9 +362,9 @@ export function AppLayout() {
                                   {isCompleted && (
                                     <span
                                       title="Module completed"
-                                      className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 shrink-0"
+                                      className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 shrink-0"
                                     >
-                                      <Check className="h-2.5 w-2.5 stroke-[3]" />
+                                      <Check className="h-2.5 w-2.5 stroke-[2.5]" />
                                     </span>
                                   )}
                                 </>
@@ -400,26 +380,23 @@ export function AppLayout() {
             ))}
           </nav>
 
-          {/* Sidebar Footer: Toggle + Subtle Brand Line */}
-          <div className="p-3 border-t border-slate-100 bg-slate-50/50 space-y-2">
-            {isCollapsed ? (
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                aria-label="Expand sidebar"
-                className="w-full flex items-center justify-center p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            ) : (
-              <div className="flex items-center justify-between text-[11px] text-slate-600 px-2 py-1">
-                <span className="flex items-center gap-1 font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  Powered by Qwen
-                </span>
-                <span className="text-[10px] text-slate-500">v1.2</span>
-              </div>
-            )}
+          {/* Sidebar Footer: Collapse / Expand */}
+          <div className="p-2.5 border-t border-[#EDEAE2] bg-white">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs text-[#78716C] hover:text-[#181715] hover:bg-[#F5F3EE] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715]"
+            >
+              {isCollapsed ? (
+                <ChevronRight className="h-4 w-4 mx-auto" />
+              ) : (
+                <>
+                  <span>Collapse sidebar</span>
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </>
+              )}
+            </button>
           </div>
         </aside>
 
@@ -523,40 +500,46 @@ export function AppLayout() {
         {/* ═══════════════════════════════════════════════════════════════════ */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Top Bar Header */}
-          <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/90 h-15 shrink-0">
-            <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8 gap-4">
+          <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-[#E3E0D8] h-14 shrink-0">
+            <div className="mx-auto flex h-full max-w-[1240px] items-center justify-between px-4 sm:px-6 lg:px-8 gap-4">
               {/* Left Section: Mobile Menu Trigger + Breadcrumb */}
               <div className="flex items-center gap-3 min-w-0">
                 {/* Tablet / Mobile Hamburger Button */}
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
-                  className="lg:hidden flex items-center justify-center p-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+                  className="lg:hidden flex items-center justify-center p-2 rounded-lg text-[#57534E] hover:bg-[#F5F3EE] hover:text-[#181715] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715]"
                   aria-label="Open navigation menu"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
 
-                {/* Page Title & Breadcrumb */}
+                {/* Page Title & Breadcrumb (Omit redundant breadcrumb on Dashboard) */}
                 <div className="min-w-0">
-                  <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500 truncate">
-                    {currentBreadcrumbs.map((crumb, idx) => {
-                      const isLast = idx === currentBreadcrumbs.length - 1
-                      return (
-                        <span key={idx} className="flex items-center gap-1.5 truncate">
-                          {idx > 0 && <span className="text-slate-300">/</span>}
-                          <span
-                            aria-current={isLast ? 'page' : undefined}
-                            className={`truncate ${
-                              isLast ? 'font-bold text-slate-900 text-sm' : 'font-medium hover:text-slate-700'
-                            }`}
-                          >
-                            {crumb}
+                  {currentBreadcrumbs.length <= 1 ? (
+                    <span className="font-medium text-[#181715] text-[13px] truncate">
+                      {currentBreadcrumbs[0]}
+                    </span>
+                  ) : (
+                    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#78716C] truncate">
+                      {currentBreadcrumbs.map((crumb, idx) => {
+                        const isLast = idx === currentBreadcrumbs.length - 1
+                        return (
+                          <span key={idx} className="flex items-center gap-1.5 truncate">
+                            {idx > 0 && <span className="text-[#D4D0C7]">/</span>}
+                            <span
+                              aria-current={isLast ? 'page' : undefined}
+                              className={`truncate ${
+                                isLast ? 'font-medium text-[#181715] text-[13px]' : 'font-normal hover:text-[#44403C]'
+                              }`}
+                            >
+                              {crumb}
+                            </span>
                           </span>
-                        </span>
-                      )
-                    })}
-                  </nav>
+                        )
+                      })}
+                    </nav>
+                  )}
                 </div>
               </div>
 
@@ -567,12 +550,12 @@ export function AppLayout() {
                   type="button"
                   onClick={() => setCommandPaletteOpen(true)}
                   aria-label="Open command palette (Ctrl+K)"
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 sm:px-3 py-1.5 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+                  className="inline-flex items-center gap-2 rounded-lg border border-[#E3E0D8] bg-[#FAF9F6] px-2.5 sm:px-3 py-1.5 text-xs text-[#78716C] hover:bg-[#F5F3EE] hover:text-[#181715] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715]"
                 >
-                  <Search className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                  <span className="hidden sm:inline">Search modules…</span>
-                  <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded bg-white border border-slate-200 px-1.5 py-0.2 text-[10px] font-semibold text-slate-600 shadow-2xs">
-                    ⌘K
+                  <Search className="h-3.5 w-3.5 text-[#78716C]" aria-hidden="true" />
+                  <span className="hidden sm:inline">Search</span>
+                  <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded bg-white border border-[#E3E0D8] px-1.5 py-0.2 text-[10px] font-medium text-[#57534E]">
+                    {shortcutHint}
                   </kbd>
                 </button>
 
@@ -631,7 +614,7 @@ export function AppLayout() {
                           className="flex w-full items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition font-medium text-left"
                         >
                           <Search className="h-4 w-4 text-slate-400" />
-                          <span>Command Palette (⌘K)</span>
+                          <span>Command Palette ({shortcutHint})</span>
                         </button>
 
                         {import.meta.env.DEV && (
@@ -685,21 +668,11 @@ export function AppLayout() {
             </motion.div>
           </main>
 
-          {/* Clean App Footer */}
-          <footer className="hidden md:block border-t border-slate-200/90 bg-white py-3.5 text-xs text-slate-600">
-            <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-medium">
-                <span className="font-bold text-slate-800">CareerPilot AI</span>
-                <span>·</span>
-                <span>Alibaba Cloud AI Hackathon</span>
-              </div>
-              <div className="flex items-center gap-3 text-[11px] text-slate-600 font-medium">
-                <span>FastAPI</span>
-                <span>·</span>
-                <span>Qwen-Max</span>
-                <span>·</span>
-                <span>MongoDB Vector RAG</span>
-              </div>
+          {/* Quiet App Footer */}
+          <footer className="hidden md:block border-t border-[#E3E0D8] bg-[#F7F5F0] py-3 text-xs text-[#78716C]">
+            <div className="mx-auto max-w-[1240px] px-4 sm:px-6 lg:px-8 flex items-center justify-between">
+              <span className="font-medium text-[#57534E]">CareerPilot AI</span>
+              <span className="text-[11px]">Press {shortcutHint} to jump between modules</span>
             </div>
           </footer>
         </div>
@@ -710,7 +683,7 @@ export function AppLayout() {
       {/* ═══════════════════════════════════════════════════════════════════ */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-elevation-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E3E0D8] pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1"
       >
         <div className="grid grid-cols-5 items-center px-1">
           {MOBILE_BOTTOM_ITEMS.map((item) => {
@@ -721,12 +694,12 @@ export function AppLayout() {
                 key={item.to}
                 to={item.to}
                 aria-current={isActive ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center min-h-[48px] py-1 rounded-lg text-center transition ${
-                  isActive ? 'text-brand-900 font-bold' : 'text-slate-600 hover:text-slate-900'
+                className={`flex flex-col items-center justify-center min-h-[46px] py-1 rounded-lg text-center transition ${
+                  isActive ? 'text-[#181715] font-medium' : 'text-[#78716C] hover:text-[#181715]'
                 }`}
               >
-                <div className={`p-1 rounded-full ${isActive ? 'bg-brand-50' : ''}`}>
-                  <Icon className={`h-5 w-5 ${isActive ? 'text-brand-700' : 'text-slate-400'}`} />
+                <div className={`p-1 rounded-md ${isActive ? 'bg-[#F5F3EE]' : ''}`}>
+                  <Icon className={`h-4.5 w-4.5 ${isActive ? 'text-[#181715]' : 'text-[#78716C]'}`} />
                 </div>
                 <span className="text-[10px] leading-tight mt-0.5 tracking-tight truncate max-w-[58px]">
                   {item.label}
@@ -741,10 +714,10 @@ export function AppLayout() {
             onClick={() => setMoreSheetOpen(true)}
             aria-expanded={moreSheetOpen}
             aria-label="More navigation options"
-            className="flex flex-col items-center justify-center min-h-[48px] py-1 rounded-lg text-slate-600 hover:text-slate-900 transition"
+            className="flex flex-col items-center justify-center min-h-[46px] py-1 rounded-lg text-[#78716C] hover:text-[#181715] transition"
           >
-            <div className="p-1 rounded-full">
-              <MoreHorizontal className="h-5 w-5 text-slate-400" />
+            <div className="p-1 rounded-md">
+              <MoreHorizontal className="h-4.5 w-4.5 text-[#78716C]" />
             </div>
             <span className="text-[10px] leading-tight mt-0.5 tracking-tight font-medium">
               More
@@ -826,7 +799,7 @@ export function AppLayout() {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 min-h-[44px] px-3"
               >
                 <Search className="h-4 w-4 text-slate-400" />
-                <span>Search (⌘K)</span>
+                <span>Search ({shortcutHint})</span>
               </button>
 
               <button
@@ -860,23 +833,29 @@ function getBreadcrumbsForPath(pathname: string): string[] {
   switch (pathname) {
     case '/':
     case '/dashboard':
-      return ['CareerPilot', 'Dashboard']
+    case '/preview-shell':
+      return ['Overview']
     case '/profile':
       return ['Build', 'Career Profile']
     case '/resume':
-      return ['Build', 'Resume Analyzer']
+    case '/preview-shell/resume':
+      return ['Resume']
     case '/skill-gap':
-      return ['Build', 'Skill Gap Analyzer']
+    case '/preview-shell/skill-gap':
+      return ['Skill Gap']
     case '/roadmap':
-      return ['Learn', 'Learning Roadmap']
+    case '/preview-shell/roadmap':
+      return ['Roadmap']
     case '/calendar':
-      return ['Learn', 'Learning Calendar']
+    case '/preview-shell/calendar':
+      return ['Study calendar']
     case '/alerts':
       return ['Learn', 'Learning Alerts']
     case '/mentor':
       return ['Learn', 'AI Career Mentor']
     case '/interview':
-      return ['Practice', 'Mock Interview']
+    case '/preview-shell/interview':
+      return ['Mock interview']
     case '/rag':
       return ['Knowledge', 'RAG Advisor']
     case '/design-system':

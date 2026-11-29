@@ -32,30 +32,30 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   const strokeDashoffset = circumference - (percentage / 100) * circumference
 
   // Color selection
-  let strokeColor = '#7c3aed' // brand
-  let textColor = 'text-slate-900'
+  let strokeColor = '#181715' // ink
+  let textColor = 'text-[#181715]'
 
   if (variant === 'automatic') {
     const tier = getProgressTier(percentage)
     if (tier === 'danger') {
-      strokeColor = '#e11d48'
-      textColor = 'text-rose-900'
+      strokeColor = '#B45309'
+      textColor = 'text-amber-900'
     } else if (tier === 'warning') {
-      strokeColor = '#d97706'
+      strokeColor = '#B45309'
       textColor = 'text-amber-900'
     } else {
-      strokeColor = '#059669'
-      textColor = 'text-emerald-900'
+      strokeColor = '#15803D'
+      textColor = 'text-emerald-800'
     }
   } else if (variant === 'success') {
-    strokeColor = '#059669'
-    textColor = 'text-emerald-900'
+    strokeColor = '#15803D'
+    textColor = 'text-emerald-800'
   } else if (variant === 'warning') {
-    strokeColor = '#d97706'
+    strokeColor = '#B45309'
     textColor = 'text-amber-900'
   } else if (variant === 'danger') {
-    strokeColor = '#e11d48'
-    textColor = 'text-rose-900'
+    strokeColor = '#B91C1C'
+    textColor = 'text-red-800'
   }
 
   return (
@@ -75,10 +75,9 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke="#f1f5f9"
+          stroke="#EDEAE2"
           strokeWidth={strokeWidth}
           fill="transparent"
-          className="border border-slate-200"
         />
         {/* Animated fill track */}
         <circle

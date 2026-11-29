@@ -44,7 +44,7 @@ export const Avatar: React.FC<AvatarProps> = ({
 
   return (
     <div
-      className={`relative inline-flex items-center justify-center rounded-full bg-brand-50 border border-brand-200/90 text-brand-900 font-bold select-none shrink-0 ${sizes.container} ${sizes.text} ${className}`}
+      className={`relative inline-flex items-center justify-center rounded-full bg-[#EFECE4] border border-[#D4D0C7] text-[#181715] font-semibold select-none shrink-0 ${sizes.container} ${sizes.text} ${className}`}
       {...props}
     >
       {src ? (

@@ -10,13 +10,13 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ variant = 'default', interactive = false, className = '', children, ...props }, ref) => {
     const variantStyles: Record<CardVariant, string> = {
-      default: 'bg-white border-slate-200/90 shadow-card',
-      elevated: 'bg-white border-slate-200 shadow-elevation-2',
-      muted: 'bg-slate-50/80 border-slate-200/80 shadow-none',
+      default: 'bg-white border-[#E3E0D8] shadow-card',
+      elevated: 'bg-white border-[#D4D0C7] shadow-elevation-2',
+      muted: 'bg-[#FAF9F6] border-[#E3E0D8] shadow-none',
     }
 
     const interactiveStyles = interactive
-      ? 'hover:border-brand-300 hover:shadow-card-hover hover:-translate-y-0.5 cursor-pointer transition-all duration-200'
+      ? 'hover:border-[#D4D0C7] hover:shadow-card-hover cursor-pointer transition-all duration-150'
       : 'transition-colors duration-150'
 
     return (
@@ -36,7 +36,7 @@ export const CardHeader = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
   ({ className = '', children, ...props }, ref) => (
     <div
       ref={ref}
-      className={`px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3 ${className}`}
+      className={`px-5 py-4 border-b border-[#EDEAE2] flex items-center justify-between gap-3 ${className}`}
       {...props}
     >
       {children}
@@ -49,7 +49,7 @@ export const CardTitle = forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTM
   ({ className = '', children, ...props }, ref) => (
     <h3
       ref={ref}
-      className={`text-sm sm:text-base font-bold text-slate-900 tracking-tight ${className}`}
+      className={`text-sm font-semibold text-[#181715] tracking-tight ${className}`}
       {...props}
     >
       {children}
@@ -62,7 +62,7 @@ export const CardDescription = forwardRef<HTMLParagraphElement, React.HTMLAttrib
   ({ className = '', children, ...props }, ref) => (
     <p
       ref={ref}
-      className={`text-xs text-slate-600 mt-0.5 leading-relaxed ${className}`}
+      className={`text-xs text-[#57534E] mt-0.5 leading-relaxed ${className}`}
       {...props}
     >
       {children}

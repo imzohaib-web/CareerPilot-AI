@@ -46,20 +46,31 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
-  // Focus input on open
+  // Focus input on open and listen for Escape globally while open
   useEffect(() => {
-    if (isOpen) {
-      setQuery('')
-      setSelectedIndex(0)
-      setTimeout(() => inputRef.current?.focus(), 50)
-      document.body.style.overflow = 'hidden'
-    } else {
+    if (!isOpen) {
       document.body.style.overflow = 'unset'
+      return
     }
+    setQuery('')
+    setSelectedIndex(0)
+    const timer = setTimeout(() => inputRef.current?.focus(), 20)
+    document.body.style.overflow = 'hidden'
+
+    const handleWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', handleWindowKeyDown)
+
     return () => {
+      clearTimeout(timer)
+      window.removeEventListener('keydown', handleWindowKeyDown)
       document.body.style.overflow = 'unset'
     }
-  }, [isOpen])
+  }, [isOpen, onClose])
 
   // All searchable commands
   const allCommands = useMemo<CommandItem[]>(() => {
