@@ -23,6 +23,7 @@ import {
 import { MessageContent } from '../components/chat/MessageContent'
 import { GroundedSourcesSection } from '../components/common/GroundedSourcesSection'
 import { ErrorBoundary } from '../components/common/ErrorBoundary'
+import { useChatScroll } from '../hooks/useChatScroll'
 import { describeApiError } from '../services/apiClient'
 import * as ragService from '../services/rag'
 import type {
@@ -180,36 +181,19 @@ function RagKnowledgePageInner() {
   const [isStreamingChat, setIsStreamingChat] = useState(false)
   const [chatFallbackNotice, setChatFallbackNotice] = useState<string | null>(null)
   const [activeCitation, setActiveCitation] = useState<CitationRef | null>(null)
-  const [showScrollBottom, setShowScrollBottom] = useState(false)
 
   const chatAbortControllerRef = useRef<AbortController | null>(null)
   const chatPendingDeltasRef = useRef<string>('')
   const chatRafIdRef = useRef<number | null>(null)
   const chatFallbackCountRef = useRef<number>(0)
-  const isNearBottomRef = useRef<boolean>(true)
 
-  // Track window scroll to determine whether to auto-scroll or display the scroll-to-latest button
-  useEffect(() => {
-    function handleScroll() {
-      const scrollHeight = document.documentElement.scrollHeight
-      const currentScroll = window.innerHeight + window.scrollY
-      const isNear = scrollHeight - currentScroll <= 150
-      isNearBottomRef.current = isNear
-      if (isNear) {
-        setShowScrollBottom(false)
-      }
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  const scrollToBottomIfNear = useCallback(() => {
-    if (isNearBottomRef.current) {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
-    } else {
-      setShowScrollBottom(true)
-    }
-  }, [])
+  const {
+    containerRef: messagesContainerRef,
+    showScrollBottom,
+    handleScroll: handleMessagesScroll,
+    scrollToBottomIfNear,
+    scrollToBottom,
+  } = useChatScroll()
 
   // rAF batching for smooth token rendering without frame drops
   const flushChatRaf = useCallback(() => {
@@ -755,9 +739,9 @@ function RagKnowledgePageInner() {
 
       {/* ── Tab 1: RAG Chat ─────────────────────────────────────────────── */}
       {activeTab === 'chat' && (
-        <div className="flex flex-col min-h-[480px] space-y-4">
+        <div className="flex flex-col h-[calc(100dvh-15rem)] md:h-[calc(100dvh-13rem)] min-h-[420px] relative">
           {/* Mode Bar: Search Only vs Grounded Chat */}
-          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-white text-xs">
+          <div className="shrink-0 mb-3 flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-white text-xs">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-slate-600" />
               <span className="font-semibold text-slate-800">
@@ -785,7 +769,11 @@ function RagKnowledgePageInner() {
           </div>
 
           {/* Chat Messages */}
-          <div className="space-y-4">
+          <div
+            ref={messagesContainerRef}
+            onScroll={handleMessagesScroll}
+            className="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1 pb-2"
+          >
             {chatMessages.map((msg) => {
               const isUser = msg.sender === 'user'
               const isNoContext = msg.retrievalStatus === 'no_context'
@@ -995,8 +983,8 @@ function RagKnowledgePageInner() {
             )}
           </div>
 
-          {/* Floating Composer */}
-          <div className="sticky bottom-0 z-10 bg-slate-50/95 pt-2 pb-4">
+          {/* Anchored Composer */}
+          <div className="shrink-0 bg-[#F7F5F0] pt-2 pb-1">
             {chatFallbackNotice && (
               <div className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-1.5 text-[11px] text-slate-600 flex items-center justify-between mb-2">
                 <span className="flex items-center gap-1.5">
@@ -1056,8 +1044,8 @@ function RagKnowledgePageInner() {
           {showScrollBottom && (
             <button
               type="button"
-              onClick={() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })}
-              className="fixed bottom-20 right-6 z-20 flex items-center gap-1.5 rounded-full bg-slate-900 text-white px-3 py-1.5 text-xs shadow-lg hover:bg-slate-800 transition animate-fade-in cursor-pointer"
+              onClick={scrollToBottom}
+              className="absolute bottom-16 right-4 z-20 flex items-center gap-1.5 rounded-full bg-slate-900 text-white px-3 py-1.5 text-xs shadow-lg hover:bg-slate-800 transition animate-fade-in cursor-pointer"
             >
               <ArrowDown className="h-3.5 w-3.5" />
               <span>Scroll to latest</span>
