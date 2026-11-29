@@ -256,9 +256,13 @@ async def test_stats_endpoint_via_api():
         "content": "chunk content",
     }
 
+    from app import config
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        resp = await client.get("/api/rag/knowledge-base/stats")
+        resp = await client.get(
+            "/internal/rag/knowledge-base/stats",
+            headers={"X-Internal-Service-Key": config.INTERNAL_SERVICE_SECRET},
+        )
         assert resp.status_code == 200
         data = resp.json()
         assert "total_documents" in data

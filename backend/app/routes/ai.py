@@ -1,17 +1,17 @@
-"""AI routes: connectivity test only (Day 1).
-
-The Career Mentor and feature-specific AI endpoints are intentionally NOT
-implemented here yet.
-"""
+"""Private AI connectivity test route."""
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
 from app.core.rate_limit import limiter, medium_cost_rate_limit, require_medium_cost_quota
 from app.schemas.ai import AITestRequest, AITestResponse
 from app.services.ai import qwen_service
-from app.services.dependencies import get_current_user
+from app.services.dependencies import verify_internal_service
 
-router = APIRouter(prefix="/api/ai", tags=["ai"])
+router = APIRouter(
+    prefix="/internal/ai",
+    tags=["internal-ai"],
+    dependencies=[Depends(verify_internal_service)],
+)
 
 TEST_SYSTEM_PROMPT = (
     "You are CareerPilot AI, a concise and encouraging career assistant for "
@@ -24,10 +24,9 @@ TEST_SYSTEM_PROMPT = (
 async def ai_test(
     request: Request,
     body: AITestRequest,
-    _: dict = Depends(get_current_user),
-    __: None = Depends(require_medium_cost_quota),
+    _: None = Depends(require_medium_cost_quota),
 ) -> AITestResponse:
-    """Verify end-to-end Qwen connectivity for the authenticated user."""
+    """Verify end-to-end Qwen connectivity for the internal caller."""
     try:
         reply, model = await qwen_service.chat(body.message, TEST_SYSTEM_PROMPT)
     except qwen_service.AIServiceError as exc:

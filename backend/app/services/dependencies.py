@@ -1,40 +1,51 @@
-"""Reusable FastAPI dependencies for authentication.
+"""Internal service-to-service authentication and user-context dependencies.
 
-Protected routes use ``get_current_user`` so identity always comes from the
-validated JWT — never from client-provided user ids.
+The Python FastAPI service is a private AI processing backend invoked only by
+the primary Express application backend. End-user authentication (Clerk) is
+enforced by Express; Express forwards the verified MongoDB user ID in
+``X-User-Id`` alongside a shared ``X-Internal-Service-Key`` secret.
 """
 
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+import hmac
 
-from app.services.auth_service import get_user_by_id
-from app.services.security import decode_access_token
+from bson import ObjectId
+from fastapi import Header, HTTPException, status
 
-bearer_scheme = HTTPBearer(auto_error=False)
+from app import config
 
 
-async def get_current_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> dict:
-    """Validate the bearer token and return the owning user document."""
-    if credentials is None or not credentials.credentials:
+async def verify_internal_service(
+    x_internal_service_key: str | None = Header(default=None, alias="X-Internal-Service-Key"),
+) -> None:
+    """Verify that the caller is an authorized internal backend service."""
+    expected = config.INTERNAL_SERVICE_SECRET
+    if not expected:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Internal service authentication is not configured",
+        )
+    if not x_internal_service_key or not hmac.compare_digest(
+        x_internal_service_key, expected
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Not authenticated",
-            headers={"WWW-Authenticate": "Bearer"},
+            detail="Invalid or missing internal service credentials",
         )
-    user_id = decode_access_token(credentials.credentials)
-    if user_id is None:
+
+
+async def get_internal_user_id(
+    x_user_id: str | None = Header(default=None, alias="X-User-Id"),
+) -> str:
+    """Extract and validate the Express-verified user ObjectId from ``X-User-Id``."""
+    if not x_user_id or not x_user_id.strip():
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
-            headers={"WWW-Authenticate": "Bearer"},
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing X-User-Id header",
         )
-    user = await get_user_by_id(user_id)
-    if user is None:
+    clean_id = x_user_id.strip()
+    if not ObjectId.is_valid(clean_id):
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User no longer exists",
-            headers={"WWW-Authenticate": "Bearer"},
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid X-User-Id format",
         )
-    return user
+    return clean_id

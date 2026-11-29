@@ -1,4 +1,4 @@
-"""Mock interview routes: question generation, answer submission, and feedback."""
+"""Private AI mock interview routes: question generation and STAR evaluation."""
 
 import logging
 
@@ -12,11 +12,15 @@ from app.schemas.interview import (
 )
 from app.services import interview_service
 from app.services.ai.qwen_service import AIServiceError
-from app.services.dependencies import get_current_user
+from app.services.dependencies import get_internal_user_id, verify_internal_service
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/interview", tags=["interview"])
+router = APIRouter(
+    prefix="/internal/interview",
+    tags=["internal-interview"],
+    dependencies=[Depends(verify_internal_service)],
+)
 
 
 @router.post("/start", response_model=InterviewResponse)
@@ -24,14 +28,12 @@ router = APIRouter(prefix="/api/interview", tags=["interview"])
 async def start_interview_route(
     request: Request,
     payload: InterviewStartRequest = Body(...),
-    current_user: dict = Depends(get_current_user),
+    user_id: str = Depends(get_internal_user_id),
     _: None = Depends(require_high_cost_quota),
 ) -> InterviewResponse:
     """Start a new mock interview session and generate role-tailored questions."""
     try:
-        return await interview_service.start_interview(
-            str(current_user["_id"]), payload
-        )
+        return await interview_service.start_interview(user_id, payload)
     except AIServiceError as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -45,13 +47,13 @@ async def submit_interview_route(
     request: Request,
     interview_id: str = Path(..., description="ID of the interview session"),
     payload: InterviewSubmitRequest = Body(...),
-    current_user: dict = Depends(get_current_user),
+    user_id: str = Depends(get_internal_user_id),
     _: None = Depends(require_high_cost_quota),
 ) -> InterviewResponse:
     """Submit candidate answers to be evaluated and scored by AI."""
     try:
         return await interview_service.submit_interview(
-            user_id=str(current_user["_id"]),
+            user_id=user_id,
             interview_id=interview_id,
             payload=payload,
         )
@@ -60,35 +62,3 @@ async def submit_interview_route(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=str(exc),
         )
-
-
-@router.get("/latest", response_model=InterviewResponse)
-async def get_latest_interview_route(
-    current_user: dict = Depends(get_current_user),
-) -> InterviewResponse:
-    """Fetch the most recent mock interview session for the user."""
-    result = await interview_service.get_latest_interview(str(current_user["_id"]))
-    if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No mock interview found.",
-        )
-    return result
-
-
-@router.get("/{interview_id}", response_model=InterviewResponse)
-async def get_interview_by_id_route(
-    interview_id: str = Path(..., description="ID of the interview session"),
-    current_user: dict = Depends(get_current_user),
-) -> InterviewResponse:
-    """Fetch a specific mock interview session by its ID."""
-    result = await interview_service.get_interview_by_id(
-        user_id=str(current_user["_id"]),
-        interview_id=interview_id,
-    )
-    if result is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Interview session not found.",
-        )
-    return result

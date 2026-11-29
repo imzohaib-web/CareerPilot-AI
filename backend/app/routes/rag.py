@@ -1,4 +1,4 @@
-"""RAG (Retrieval-Augmented Generation) REST API routes."""
+"""Private RAG (Retrieval-Augmented Generation) REST API routes."""
 
 import logging
 
@@ -16,7 +16,6 @@ from app.core.rate_limit import (
 )
 from app.database.mongodb import get_db
 from app.schemas.rag import (
-    DocumentInfo,
     DocumentIngestRequest,
     DocumentUploadResponse,
     KnowledgeBaseStats,
@@ -26,11 +25,15 @@ from app.schemas.rag import (
     RetrievalResult,
 )
 from app.services import knowledge_seeder, rag_service
-from app.services.dependencies import get_current_user
+from app.services.dependencies import get_internal_user_id, verify_internal_service
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/api/rag", tags=["RAG & Knowledge Base"])
+router = APIRouter(
+    prefix="/internal/rag",
+    tags=["internal-rag"],
+    dependencies=[Depends(verify_internal_service)],
+)
 
 
 @router.post("/documents/upload", response_model=DocumentUploadResponse, status_code=status.HTTP_201_CREATED)
@@ -38,11 +41,10 @@ router = APIRouter(prefix="/api/rag", tags=["RAG & Knowledge Base"])
 async def upload_document(
     request: Request,
     payload: DocumentIngestRequest,
-    current_user: dict = Depends(get_current_user),
+    user_id: str = Depends(get_internal_user_id),
     _: None = Depends(require_low_cost_quota),
 ) -> DocumentUploadResponse:
-    """Ingest a new job description or career document into vector chunks. Capped at 20 docs and 2 MB text."""
-    user_id = str(current_user["_id"])
+    """Ingest a new job description or career document into vector chunks."""
     content_bytes = len(payload.content.encode("utf-8"))
 
     if content_bytes > config.RAG_MAX_TEXT_BYTES_PER_USER:
@@ -51,7 +53,6 @@ async def upload_document(
             detail=f"Document exceeds maximum allowable text size of {config.RAG_MAX_TEXT_BYTES_PER_USER // (1024 * 1024)} MB",
         )
 
-    # Check user document count and cumulative text size caps
     existing = await rag_service.list_user_documents(user_id=user_id)
     user_docs = [d for d in existing if d.scope != "global" and d.user_id == user_id]
 
@@ -78,22 +79,12 @@ async def upload_document(
         ) from exc
 
 
-@router.get("/documents", response_model=list[DocumentInfo])
-async def list_documents(
-    current_user: dict = Depends(get_current_user),
-) -> list[DocumentInfo]:
-    """Retrieve all ingested documents for the authenticated user."""
-    user_id = str(current_user["_id"])
-    return await rag_service.list_user_documents(user_id=user_id)
-
-
 @router.delete("/documents/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_document(
     document_id: str,
-    current_user: dict = Depends(get_current_user),
+    user_id: str = Depends(get_internal_user_id),
 ) -> None:
     """Delete an ingested document and its vector chunks."""
-    user_id = str(current_user["_id"])
     deleted = await rag_service.delete_document(user_id=user_id, document_id=document_id)
     if not deleted:
         raise HTTPException(
@@ -107,11 +98,10 @@ async def delete_document(
 async def query_knowledge_base(
     request: Request,
     payload: RAGQueryRequest,
-    current_user: dict = Depends(get_current_user),
+    user_id: str = Depends(get_internal_user_id),
     _: None = Depends(require_low_cost_quota),
 ) -> RetrievalResult:
-    """Perform vector similarity search over knowledge base document chunks."""
-    user_id = str(current_user["_id"])
+    """Perform hybrid vector + BM25 similarity search over knowledge base chunks."""
     chunks = await rag_service.retrieve_context(
         user_id=user_id,
         query=payload.query,
@@ -131,11 +121,10 @@ async def query_knowledge_base(
 async def grounded_chat(
     request: Request,
     payload: RAGChatRequest,
-    current_user: dict = Depends(get_current_user),
+    user_id: str = Depends(get_internal_user_id),
     _: None = Depends(require_medium_cost_quota),
 ) -> RAGChatResponse:
     """Ask a question and receive an AI answer grounded in retrieved document context."""
-    user_id = str(current_user["_id"])
     try:
         return await rag_service.grounded_chat(
             user_id=user_id,
@@ -157,7 +146,7 @@ async def grounded_chat(
 async def stream_grounded_chat(
     request: Request,
     payload: RAGChatRequest,
-    current_user: dict = Depends(get_current_user),
+    user_id: str = Depends(get_internal_user_id),
     _: None = Depends(require_medium_cost_quota),
 ) -> StreamingResponse:
     """Stream token deltas for RAG grounded advisor chat as text/event-stream SSE events."""
@@ -167,7 +156,6 @@ async def stream_grounded_chat(
             detail="Streaming is currently disabled",
         )
 
-    user_id = str(current_user["_id"])
     headers = {
         "Cache-Control": "no-cache, no-transform",
         "Connection": "keep-alive",

@@ -8,6 +8,7 @@ Output trust policy (per AI_ARCHITECTURE.md):
   Generated → Parsed → Schema validated → Business validated → returned.
 """
 
+from datetime import datetime, timezone
 import json
 import logging
 import time
@@ -106,7 +107,11 @@ async def analyze_resume(extracted_text: str) -> tuple[ResumeAnalysis, str]:
         _RESUME_TIMEOUT,
     )
 
-    user_message = f"Analyze the following resume text:\n\n{user_text}"
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    user_message = (
+        f"Today's date is {today_str}. Do not flag valid dates in {today_str[:4]} or earlier as future dates.\n\n"
+        f"Analyze the following resume text:\n\n{user_text}"
+    )
 
     # First attempt
     t0 = time.monotonic()

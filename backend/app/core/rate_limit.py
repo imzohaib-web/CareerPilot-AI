@@ -20,14 +20,12 @@ from starlette.responses import Response
 
 from app import config
 from app.database.mongodb import get_db
-from app.services.dependencies import get_current_user
-from app.services.security import decode_access_token
+from app.services.dependencies import get_internal_user_id
 
 logger = logging.getLogger(__name__)
 
 # ── In-Memory State for Offline & In-Process Limits ─────────────────────────
 _offline_usage_counters: dict[tuple[str, str], dict[str, int]] = {}
-_offline_login_attempts: dict[str, list[float]] = {}
 _demo_user_ids: set[str] = set()
 
 # Global circuit breaker: timestamps of LLM calls in the rolling 60-second window
@@ -93,15 +91,12 @@ def get_real_client_ip(request: Request) -> str:
 
 def get_rate_limit_key(request: Request) -> str:
     """Determine rate limit key:
-    - Authenticated routes: key = user id from validated JWT (sub), never client body.
-    - Unauthenticated routes: key = real client IP.
+    - Internal service requests with X-User-Id: key = user:<id>.
+    - Otherwise: key = real client IP.
     """
-    auth = request.headers.get("authorization") or request.headers.get("Authorization")
-    if auth and auth.startswith("Bearer "):
-        token = auth.split(" ", 1)[1].strip()
-        user_id = decode_access_token(token)
-        if user_id:
-            return f"user:{user_id}"
+    user_id = request.headers.get("x-user-id") or request.headers.get("X-User-Id")
+    if user_id and user_id.strip():
+        return f"user:{user_id.strip()}"
     return f"ip:{get_real_client_ip(request)}"
 
 
@@ -388,35 +383,23 @@ async def check_and_increment_quota(
 # ── FastAPI Dependencies for Cost-Aware Route Protection ────────────────────
 
 async def require_high_cost_quota(
-    current_user: dict = Depends(get_current_user),
+    user_id: str = Depends(get_internal_user_id),
 ) -> None:
     """Enforce circuit breaker and high-cost daily AI quota (resume, roadmap, interview, gap)."""
     check_and_record_llm_call()
-    user_id = str(current_user["_id"])
-    email = current_user.get("email")
-    if email:
-        register_demo_user(email, user_id)
-    await check_and_increment_quota(user_id=user_id, cost_class="high", email=email)
+    await check_and_increment_quota(user_id=user_id, cost_class="high")
 
 
 async def require_medium_cost_quota(
-    current_user: dict = Depends(get_current_user),
+    user_id: str = Depends(get_internal_user_id),
 ) -> None:
     """Enforce circuit breaker and medium-cost daily AI quota (chat, rag chat, test)."""
     check_and_record_llm_call()
-    user_id = str(current_user["_id"])
-    email = current_user.get("email")
-    if email:
-        register_demo_user(email, user_id)
-    await check_and_increment_quota(user_id=user_id, cost_class="medium", email=email)
+    await check_and_increment_quota(user_id=user_id, cost_class="medium")
 
 
 async def require_low_cost_quota(
-    current_user: dict = Depends(get_current_user),
+    user_id: str = Depends(get_internal_user_id),
 ) -> None:
     """Enforce low-cost tracking (rag query, rag upload)."""
-    user_id = str(current_user["_id"])
-    email = current_user.get("email")
-    if email:
-        register_demo_user(email, user_id)
-    await check_and_increment_quota(user_id=user_id, cost_class="low", email=email)
+    await check_and_increment_quota(user_id=user_id, cost_class="low")
