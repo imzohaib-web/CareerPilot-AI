@@ -58,8 +58,8 @@ export const MOCK_FULL_DATA: MockDashboardState = {
     overall_progress: 86,
     next_steps: [
       {
-        label: 'Complete Week 3: Vector Index Fine-Tuning',
-        action: '/roadmap',
+        label: 'RAGAS Hallucination Evaluation',
+        action: '/roadmap?task=task-4',
         priority: 'high',
       },
       {
