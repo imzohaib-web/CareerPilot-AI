@@ -1,13 +1,50 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, act, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, act, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AxiosError, AxiosHeaders } from 'axios'
 
-import { LandingPage } from '../pages/LandingPage'
+const mockClerkGetToken = vi.fn().mockResolvedValue('clerk-test-token')
+const mockClerkSignOut = vi.fn().mockResolvedValue(undefined)
+const mockClerkState = {
+  isLoaded: true,
+  isSignedIn: false,
+  user: null as null | {
+    id: string
+    fullName: string
+    firstName: string
+    primaryEmailAddress: { emailAddress: string }
+    imageUrl: string | null
+  },
+}
+
+vi.mock('@clerk/react', () => ({
+  ClerkProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  SignIn: () => <div data-testid="clerk-signin">Clerk SignIn</div>,
+  SignUp: () => <div data-testid="clerk-signup">Clerk SignUp</div>,
+  UserButton: () => <div data-testid="clerk-user-button" />,
+  useAuth: () => ({
+    isLoaded: mockClerkState.isLoaded,
+    isSignedIn: mockClerkState.isSignedIn,
+    userId: mockClerkState.user?.id ?? null,
+    getToken: mockClerkGetToken,
+  }),
+  useUser: () => ({
+    isLoaded: mockClerkState.isLoaded,
+    isSignedIn: mockClerkState.isSignedIn,
+    user: mockClerkState.user,
+  }),
+  useClerk: () => ({
+    signOut: mockClerkSignOut,
+  }),
+}))
+
 import { AuthProvider, useAuth } from '../context/AuthContext'
+import { ToastProvider } from '../context/ToastContext'
 import { ProtectedRoute } from '../components/ProtectedRoute'
 import { LoginPage } from '../pages/LoginPage'
+import { DemoDashboardPage } from '../pages/DemoDashboardPage'
 import * as authService from '../services/auth'
+import { apiClient } from '../services/apiClient'
 import App from '../App'
 
 // Helper component to inspect AuthContext values in tests
@@ -29,81 +66,83 @@ describe('CareerPilot AI Frontend Improvements', () => {
   beforeEach(() => {
     localStorage.clear()
     vi.restoreAllMocks()
+    mockClerkState.isLoaded = true
+    mockClerkState.isSignedIn = false
+    mockClerkState.user = null
+    mockClerkGetToken.mockResolvedValue('clerk-test-token')
+    mockClerkSignOut.mockClear()
   })
 
   afterEach(() => {
     vi.useRealTimers()
   })
 
-  // ── Requirement 1 & 2: Landing Page Immediate Rendering ─────────────────
-  it('1. renders the public landing page without waiting for any API response', () => {
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <LandingPage />
-      </MemoryRouter>
-    )
-
-    // Brand and headline
-    expect(screen.getByRole('heading', { level: 1, name: /CareerPilot AI/i })).toBeInTheDocument()
-    expect(
-      screen.getByText(/Your AI-powered career companion for discovering skill gaps/i)
-    ).toBeInTheDocument()
-
-    // 6 Application Feature Highlights
-    expect(screen.getByText('AI Resume Analysis')).toBeInTheDocument()
-    expect(screen.getByText('Skill Gap Identification')).toBeInTheDocument()
-    expect(screen.getByText('Personalized Learning Roadmaps')).toBeInTheDocument()
-    expect(screen.getByText('AI Career Mentorship')).toBeInTheDocument()
-    expect(screen.getByText('AI Mock Interviews')).toBeInTheDocument()
-    expect(screen.getByText('Unified Progress Dashboard')).toBeInTheDocument()
-
-    // Technology Stack Chips
-    expect(screen.getByText('React 19')).toBeInTheDocument()
-    expect(screen.getByText('FastAPI')).toBeInTheDocument()
-    expect(screen.getByText('MongoDB Atlas')).toBeInTheDocument()
-    expect(screen.getByText('Alibaba Cloud Qwen')).toBeInTheDocument()
-
-    // Demo preview placeholder
-    expect(screen.getByText('Product demo coming soon')).toBeInTheDocument()
-
-    // Verified GitHub repository link
-    const githubLink = screen.getByRole('link', { name: /GitHub Repository/i })
-    expect(githubLink).toHaveAttribute('href', 'https://github.com/imzohaib-web/CareerPilot-AI')
-  })
-
-  it('2. allows logged-out visitors to open / directly', async () => {
-    localStorage.clear()
+  // ── Requirement 1 & 2: Root Redirects & Split Auth ─────────────────────
+  it('1. redirects signed-out visitors on / to /login with split auth layout', async () => {
+    window.history.pushState({}, '', '/')
     render(<App />)
 
-    // Landing page renders directly for root route
-    expect(await screen.findByRole('heading', { level: 1, name: /CareerPilot AI/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: /Sign in to CareerPilot/i,
+      })
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Try the demo, no account needed/i })).toHaveAttribute('href', '/demo')
   })
 
-  // ── Requirement 3: Navigation CTAs ──────────────────────────────────────
-  it('3. landing page authentication CTAs navigate to /login and /register', () => {
+  it('2. renders isolated /demo with Sample data badge, Sign up link, and zero API calls', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get')
+    const postSpy = vi.spyOn(apiClient, 'post')
+    const putSpy = vi.spyOn(apiClient, 'put')
+
     render(
-      <MemoryRouter initialEntries={['/']}>
-        <LandingPage />
+      <MemoryRouter initialEntries={['/demo']}>
+        <AuthProvider>
+          <ToastProvider>
+            <DemoDashboardPage />
+          </ToastProvider>
+        </AuthProvider>
       </MemoryRouter>
     )
 
-    const signInLinks = screen.getAllByRole('link', { name: /^Sign in$/i })
-    expect(signInLinks.length).toBeGreaterThan(0)
-    signInLinks.forEach((link) => {
-      expect(link).toHaveAttribute('href', '/login')
-    })
+    expect(await screen.findByText(/Career readiness/i)).toBeInTheDocument()
+    expect(screen.getAllByText('Sample data').length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: /Sign up/i }).length).toBeGreaterThan(0)
+    expect(getSpy).not.toHaveBeenCalled()
+    expect(postSpy).not.toHaveBeenCalled()
+    expect(putSpy).not.toHaveBeenCalled()
+  })
 
-    const createAccountLinks = screen.getAllByRole('link', { name: /Create account/i })
-    expect(createAccountLinks.length).toBeGreaterThan(0)
-    createAccountLinks.forEach((link) => {
-      expect(link).toHaveAttribute('href', '/register')
-    })
+  it('3. demo mode intercepts protected feature links with a sign-up prompt', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    render(
+      <MemoryRouter initialEntries={['/demo']}>
+        <AuthProvider>
+          <ToastProvider>
+            <DemoDashboardPage />
+          </ToastProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    )
+
+    const roadmapLinks = await screen.findAllByRole('link', { name: /Roadmap/i })
+    fireEvent.click(roadmapLinks[0])
+
+    expect(await screen.findByText(/Create an account to continue/i)).toBeInTheDocument()
   })
 
   // ── Requirement 4: Authenticated Users Redirected to Dashboard ───────────
   it('4. redirects authenticated visitors visiting / to the dashboard', async () => {
-    // When a valid token is present and fetchMe resolves
-    localStorage.setItem('careerpilot_token', 'valid-token')
+    mockClerkState.isLoaded = true
+    mockClerkState.isSignedIn = true
+    mockClerkState.user = {
+      id: 'user_clerk_sarah',
+      fullName: 'Sarah Connor',
+      firstName: 'Sarah',
+      primaryEmailAddress: { emailAddress: 'sarah@example.com' },
+      imageUrl: null,
+    }
     vi.spyOn(authService, 'fetchMe').mockResolvedValue({
       id: 'usr_1',
       name: 'Sarah Connor',
@@ -112,15 +151,15 @@ describe('CareerPilot AI Frontend Improvements', () => {
 
     render(<App />)
 
-    // Progress Dashboard header or greeting should be displayed once restored
     await waitFor(() => {
       expect(screen.queryByText('Product demo coming soon')).not.toBeInTheDocument()
     })
   })
 
-  // ── Requirement 5: No Login Hint Immediately Resolves Logged-Out ─────────
-  it('5. resolves logged-out state immediately with zero API calls when no login hint exists', () => {
-    localStorage.clear()
+  // ── Requirement 5: Signed-Out Clerk State Immediately Resolves Logged-Out ──
+  it('5. resolves logged-out state immediately with zero API calls when signed out', () => {
+    mockClerkState.isLoaded = true
+    mockClerkState.isSignedIn = false
     const fetchMeSpy = vi.spyOn(authService, 'fetchMe')
 
     render(
@@ -134,9 +173,17 @@ describe('CareerPilot AI Frontend Improvements', () => {
     expect(fetchMeSpy).not.toHaveBeenCalled()
   })
 
-  // ── Requirement 6: Login Hint Triggers Session Restoration ──────────────
-  it('6. triggers session restoration through /api/auth/me when login hint exists', async () => {
-    localStorage.setItem('careerpilot_token', 'sample-jwt-token')
+  // ── Requirement 6: Signed-In Clerk Session Triggers User Sync ─────────────
+  it('6. triggers session sync through /api/users/me when signed in with Clerk', async () => {
+    mockClerkState.isLoaded = true
+    mockClerkState.isSignedIn = true
+    mockClerkState.user = {
+      id: 'user_clerk_john',
+      fullName: 'John Doe',
+      firstName: 'John',
+      primaryEmailAddress: { emailAddress: 'john@example.com' },
+      imageUrl: null,
+    }
     const fetchMeSpy = vi.spyOn(authService, 'fetchMe').mockResolvedValue({
       id: 'usr_1',
       name: 'John Doe',
@@ -150,12 +197,13 @@ describe('CareerPilot AI Frontend Improvements', () => {
     )
 
     expect(screen.getByTestId('restoring-status')).toHaveTextContent('restoring')
-    expect(fetchMeSpy).toHaveBeenCalledWith({
-      timeout: 70000,
-      signal: expect.any(AbortSignal),
-    })
 
     await waitFor(() => {
+      expect(fetchMeSpy).toHaveBeenCalledWith({
+        timeout: 70000,
+        signal: expect.any(AbortSignal),
+        headers: { Authorization: 'Bearer clerk-test-token' },
+      })
       expect(screen.getByTestId('auth-status')).toHaveTextContent('authenticated')
       expect(screen.getByTestId('user-email')).toHaveTextContent('john@example.com')
       expect(screen.getByTestId('restoring-status')).toHaveTextContent('idle')
@@ -165,8 +213,15 @@ describe('CareerPilot AI Frontend Improvements', () => {
   // ── Requirement 7: 4-Second Waking Message Threshold ─────────────────────
   it('7. displays waking message only after 4 seconds and not before', () => {
     vi.useFakeTimers()
-    localStorage.setItem('careerpilot_token', 'sample-jwt-token')
-    // Keep promise pending
+    mockClerkState.isLoaded = true
+    mockClerkState.isSignedIn = true
+    mockClerkState.user = {
+      id: 'user_clerk_waking',
+      fullName: 'Alice',
+      firstName: 'Alice',
+      primaryEmailAddress: { emailAddress: 'alice@example.com' },
+      imageUrl: null,
+    }
     vi.spyOn(authService, 'fetchMe').mockImplementation(() => new Promise(() => {}))
 
     render(
@@ -205,7 +260,15 @@ describe('CareerPilot AI Frontend Improvements', () => {
 
   // ── Requirement 8: Successful Session Restoration ────────────────────────
   it('8. resolves to authenticated state upon successful restoration', async () => {
-    localStorage.setItem('careerpilot_token', 'valid-token')
+    mockClerkState.isLoaded = true
+    mockClerkState.isSignedIn = true
+    mockClerkState.user = {
+      id: 'user_clerk_restore',
+      fullName: 'Alice Developer',
+      firstName: 'Alice',
+      primaryEmailAddress: { emailAddress: 'alice@example.com' },
+      imageUrl: null,
+    }
     vi.spyOn(authService, 'fetchMe').mockResolvedValueOnce({
       id: 'u1',
       name: 'Alice Developer',
@@ -226,9 +289,17 @@ describe('CareerPilot AI Frontend Improvements', () => {
     })
   })
 
-  // ── Requirement 9: HTTP 401 Does Not Trigger Retries ────────────────────
-  it('9. does not retry on HTTP 401, clears token, and resolves to unauthenticated', async () => {
-    localStorage.setItem('careerpilot_token', 'expired-token')
+  // ── Requirement 9: HTTP 401 Does Not Trigger Retries or OAuth Loop ───────
+  it('9. does not retry on HTTP 401 and surfaces sessionRestoreError without OAuth loop', async () => {
+    mockClerkState.isLoaded = true
+    mockClerkState.isSignedIn = true
+    mockClerkState.user = {
+      id: 'user_clerk_401',
+      fullName: 'Alice',
+      firstName: 'Alice',
+      primaryEmailAddress: { emailAddress: 'alice@example.com' },
+      imageUrl: null,
+    }
     const error401 = new AxiosError(
       'Unauthorized',
       'ERR_BAD_REQUEST',
@@ -252,19 +323,29 @@ describe('CareerPilot AI Frontend Improvements', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByTestId('auth-status')).toHaveTextContent('unauthenticated')
       expect(screen.getByTestId('restoring-status')).toHaveTextContent('idle')
     })
 
-    // Exactly 1 attempt, zero retries
     expect(fetchMeSpy).toHaveBeenCalledTimes(1)
-    expect(localStorage.getItem('careerpilot_token')).toBeNull()
+    expect(mockClerkSignOut).not.toHaveBeenCalled()
+    expect(screen.getByTestId('auth-status')).toHaveTextContent('unauthenticated')
+    expect(screen.getByTestId('error-status')).toHaveTextContent(
+      'Unable to verify your session with the server. Please retry or sign in again.'
+    )
   })
 
   // ── Requirement 10: Retries Network Errors Up to 3 Times (4 attempts max) 
   it('10. retries network failures at most 3 times after initial attempt (4 attempts total)', async () => {
     vi.useFakeTimers()
-    localStorage.setItem('careerpilot_token', 'my-token')
+    mockClerkState.isLoaded = true
+    mockClerkState.isSignedIn = true
+    mockClerkState.user = {
+      id: 'user_clerk_retry',
+      fullName: 'Alice',
+      firstName: 'Alice',
+      primaryEmailAddress: { emailAddress: 'alice@example.com' },
+      imageUrl: null,
+    }
 
     const networkError = new AxiosError('Network Error', 'ERR_NETWORK', undefined, undefined, undefined)
     const fetchMeSpy = vi.spyOn(authService, 'fetchMe').mockRejectedValue(networkError)
@@ -275,7 +356,10 @@ describe('CareerPilot AI Frontend Improvements', () => {
       </AuthProvider>
     )
 
-    // Attempt 1 (Initial)
+    // Wait for waitForToken + Attempt 1 (Initial)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(50)
+    })
     expect(fetchMeSpy).toHaveBeenCalledTimes(1)
 
     // Advance backoff 1 (~1000ms + jitter)
@@ -305,19 +389,12 @@ describe('CareerPilot AI Frontend Improvements', () => {
     // Resolves state definitively and removes spinner
     expect(screen.getByTestId('restoring-status')).toHaveTextContent('idle')
     expect(screen.getByTestId('error-status')).toHaveTextContent(
-      'Unable to reach the server to restore your session. Please check your connection or try again.'
+      'Unable to reach the server to sync your session. Please check your connection or try again.'
     )
   })
 
-  // ── Requirement 11: Button State and Delayed Message Cleanup ────────────
-  it('11. shows waking message after 4s during login and cleans up upon settlement', async () => {
-    vi.useFakeTimers()
-    let resolveLogin: (res: any) => void
-    const loginPromise = new Promise((resolve) => {
-      resolveLogin = resolve
-    })
-    vi.spyOn(authService, 'login').mockReturnValue(loginPromise as any)
-
+  // ── Requirement 11 & 12: Clerk SignIn Rendering ──────────────────────────
+  it('11. renders Clerk SignIn experience on LoginPage', () => {
     render(
       <MemoryRouter initialEntries={['/login']}>
         <AuthProvider>
@@ -326,52 +403,7 @@ describe('CareerPilot AI Frontend Improvements', () => {
       </MemoryRouter>
     )
 
-    // Fill form
-    fireEvent.change(screen.getByLabelText(/Email address/i), { target: { value: 'user@example.com' } })
-    fireEvent.change(screen.getByPlaceholderText('Enter your password'), { target: { value: 'Password123' } })
-
-    // Submit
-    fireEvent.click(screen.getByRole('button', { name: /Sign in/i }))
-
-    // Loading state active, button disabled
-    expect(screen.getByRole('button', { name: /Signing in.../i })).toBeDisabled()
-    expect(
-      screen.queryByText('Waking up the demo server. This can take up to a minute.')
-    ).not.toBeInTheDocument()
-
-    // Advance by 4.1s
-    act(() => {
-      vi.advanceTimersByTime(4100)
-    })
-    expect(
-      screen.getByText('Waking up the demo server. This can take up to a minute.')
-    ).toBeInTheDocument()
-
-    // Settle the request
-    await act(async () => {
-      resolveLogin!({ access_token: 'tok-123', user: { id: '1', email: 'user@example.com' } })
-    })
-
-    // Notice should be removed
-    expect(
-      screen.queryByText('Waking up the demo server. This can take up to a minute.')
-    ).not.toBeInTheDocument()
-  })
-
-  // ── Requirement 12: Preserves Validation and Authentication Behavior ─────
-  it('12. preserves validation and authentication behavior on LoginPage and RegisterPage', async () => {
-    render(
-      <MemoryRouter initialEntries={['/login']}>
-        <AuthProvider>
-          <LoginPage />
-        </AuthProvider>
-      </MemoryRouter>
-    )
-
-    // Submitting with empty fields shows validation
-    fireEvent.click(screen.getByRole('button', { name: /Sign in/i }))
-    expect(screen.getByText('Email address is required.')).toBeInTheDocument()
-    expect(screen.getByText('Password is required.')).toBeInTheDocument()
+    expect(screen.getByTestId('clerk-signin')).toBeInTheDocument()
   })
 
   // ── Requirement 13: Non-Blocking Warm-Up Ping ───────────────────────────
@@ -381,7 +413,7 @@ describe('CareerPilot AI Frontend Improvements', () => {
     })
 
     // Simulate entry point behavior
-    const apiBase = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+    const apiBase = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000'
     try {
       void fetch(`${apiBase}/api/health/ping`).catch(() => {})
     } catch {
@@ -393,7 +425,15 @@ describe('CareerPilot AI Frontend Improvements', () => {
 
   // ── Requirement 14: No Duplicate or Overlapping Retry Loops ──────────────
   it('14. aborts pending restore on unmount to prevent overlapping duplicate loops', () => {
-    localStorage.setItem('careerpilot_token', 'test-token')
+    mockClerkState.isLoaded = true
+    mockClerkState.isSignedIn = true
+    mockClerkState.user = {
+      id: 'user_clerk_abort',
+      fullName: 'Alice',
+      firstName: 'Alice',
+      primaryEmailAddress: { emailAddress: 'alice@example.com' },
+      imageUrl: null,
+    }
     const abortSpy = vi.spyOn(AbortController.prototype, 'abort')
 
     const { unmount } = render(
