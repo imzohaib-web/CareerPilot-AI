@@ -77,18 +77,24 @@ describe('CareerPilot AI Frontend Improvements', () => {
     vi.useRealTimers()
   })
 
-  // ── Requirement 1 & 2: Root Redirects & Split Auth ─────────────────────
-  it('1. redirects signed-out visitors on / to /login with split auth layout', async () => {
+  // ── Requirement 1 & 2: Public Landing on / & Isolated /demo ────────────
+  it('1. renders public landing page on / for signed-out visitors with zero API calls', async () => {
+    const getSpy = vi.spyOn(apiClient, 'get')
+    const postSpy = vi.spyOn(apiClient, 'post')
+
     window.history.pushState({}, '', '/')
     render(<App />)
 
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: /Sign in to CareerPilot/i,
+        name: /Know what’s missing before the interviewer does\./i,
       })
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Try the demo, no account needed/i })).toHaveAttribute('href', '/demo')
+    expect(screen.getAllByRole('link', { name: /Analyze my resume/i }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: /Sign in/i })).toHaveAttribute('href', '/login')
+    expect(getSpy).not.toHaveBeenCalled()
+    expect(postSpy).not.toHaveBeenCalled()
   })
 
   it('2. renders isolated /demo with Sample data badge, Sign up link, and zero API calls', async () => {

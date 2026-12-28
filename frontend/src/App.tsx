@@ -20,21 +20,24 @@ import { SkillGapPage } from './pages/SkillGapPage'
 import { StudyCalendarPage } from './pages/StudyCalendarPage'
 
 import { DemoDashboardPage } from './pages/DemoDashboardPage'
+import { LandingPage } from './pages/LandingPage'
+import { PrivacyPage } from './pages/PrivacyPage'
+import { TermsPage } from './pages/TermsPage'
+import { ContactPage } from './pages/ContactPage'
 import { useAuth } from './context/AuthContext'
 
-function RootRedirect() {
-  const { isAuthenticated, isRestoringSession } = useAuth()
+function RootRoute() {
+  const { isAuthenticated } = useAuth()
 
-  if (isRestoringSession) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#FAF9F6] text-[#57534E]">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#E3E0D8] border-t-[#181715]" />
-        <span className="text-sm font-medium text-[#181715]">Loading…</span>
-      </div>
-    )
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />
   }
 
-  return <Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />
+  return (
+    <ErrorBoundary fallbackTitle="Landing Page Error">
+      <LandingPage />
+    </ErrorBoundary>
+  )
 }
 
 function App() {
@@ -44,8 +47,13 @@ function App() {
         <ToastProvider>
           <BrowserRouter>
           <Routes>
-            {/* Root Redirect: /dashboard when signed in, /login when signed out */}
-            <Route path="/" element={<RootRedirect />} />
+            {/* Root Route: /dashboard when signed in, public LandingPage when signed out */}
+            <Route path="/" element={<RootRoute />} />
+
+            {/* Public Legal & Contact Routes */}
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/contact" element={<ContactPage />} />
 
             {/* Public Read-Only Demo Route */}
             <Route
