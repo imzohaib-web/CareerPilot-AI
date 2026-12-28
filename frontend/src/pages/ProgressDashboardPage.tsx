@@ -46,6 +46,7 @@ import {
   MOCK_FULL_DATA,
   MOCK_PARTIAL_DATA,
   MOCK_NEW_USER_DATA,
+  type MockDashboardState,
 } from '../utils/dashboardMockData'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
@@ -104,7 +105,13 @@ function useCountUp(target: number, durationMs: number = 800): number {
 
 // ── Main Dashboard Component ──────────────────────────────────────────────
 
-export function ProgressDashboardPage({ isDemo = false }: { isDemo?: boolean } = {}) {
+export function ProgressDashboardPage({
+  isDemo = false,
+  demoData,
+}: {
+  isDemo?: boolean
+  demoData?: MockDashboardState
+} = {}) {
   const navigate = useNavigate()
   const { showToast } = useToast()
   const shouldReduceMotion = useReducedMotion()
@@ -180,11 +187,12 @@ export function ProgressDashboardPage({ isDemo = false }: { isDemo?: boolean } =
       return
     }
     if (type === 'full') {
+      const source = isDemo && demoData ? demoData : MOCK_FULL_DATA
       setError(null)
-      setDashboard(MOCK_FULL_DATA.dashboard)
-      setRoadmap(MOCK_FULL_DATA.roadmap)
-      setSkillGap(MOCK_FULL_DATA.skillGap)
-      setInterview(MOCK_FULL_DATA.interview)
+      setDashboard(source.dashboard)
+      setRoadmap(source.roadmap)
+      setSkillGap(source.skillGap)
+      setInterview(source.interview)
       setStudyCalendar(null)
       return
     }
@@ -207,7 +215,7 @@ export function ProgressDashboardPage({ isDemo = false }: { isDemo?: boolean } =
       return
     }
     loadDashboardData()
-  }, [loadDashboardData])
+  }, [loadDashboardData, isDemo, demoData])
 
   useEffect(() => {
     if (demoMode === 'full') {

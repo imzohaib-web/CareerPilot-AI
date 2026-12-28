@@ -24,7 +24,7 @@ export function DataAndFaqSection() {
                 id="your-data-heading"
                 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#181715]"
               >
-                Your data, explained plainly
+                What happens to your resume
               </h2>
               <p className="text-base text-[#57534E] leading-relaxed">
                 A resume contains personal details. Here is what CareerPilot stores, what is sent to
@@ -47,9 +47,15 @@ export function DataAndFaqSection() {
                 </span>
                 <p className="sm:col-span-8 text-[#44403C] leading-relaxed">
                   Resume text, job descriptions, mentor questions, and interview text answers are
-                  sent to Alibaba Cloud Model Studio (<code className="font-mono text-xs">qwen-plus</code>{' '}
-                  and <code className="font-mono text-xs">text-embedding-v3</code>) to generate
-                  structured assessments.
+                  sent to Alibaba Cloud Model Studio to generate structured assessments. Model
+                  names are listed on our{' '}
+                  <Link
+                    to="/privacy"
+                    className="font-medium text-[#181715] underline underline-offset-4 hover:text-[#44403C]"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
                 </p>
               </div>
               <div className="py-4 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6">
@@ -157,10 +163,11 @@ export function DataAndFaqSection() {
               id="final-cta-heading"
               className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#181715]"
             >
-              See where your readiness stands today.
+              Find your first gap
             </h2>
             <p className="text-base text-[#57534E] leading-relaxed">
-              Create an account to upload your resume, or explore the full sample dashboard first.
+              What you need: a PDF resume and a target role. An account is required to save your
+              analysis.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
@@ -193,12 +200,12 @@ export function LandingFooter() {
             <Compass className="h-3.5 w-3.5 text-white" aria-hidden="true" />
           </div>
           <span className="text-sm font-semibold text-[#181715]">CareerPilot</span>
-          <span className="text-xs text-[#57534E]">· AI by Alibaba Cloud Qwen</span>
+          <span className="text-xs text-[#57534E]">· Built by Zohaib Umer and Badar Nadeem</span>
         </div>
 
         <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-[#44403C]">
           <Link to="/demo" className="hover:text-[#181715] py-1">
-            Sample report
+            See a sample report
           </Link>
           <Link to="/privacy" className="hover:text-[#181715] py-1">
             Privacy
@@ -209,6 +216,14 @@ export function LandingFooter() {
           <Link to="/contact" className="hover:text-[#181715] py-1">
             Contact
           </Link>
+          <a
+            href="https://github.com/imzohaib-web/CareerPilot-AI"
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-[#181715] py-1"
+          >
+            GitHub
+          </a>
         </nav>
       </div>
     </footer>

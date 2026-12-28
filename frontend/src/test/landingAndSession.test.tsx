@@ -451,4 +451,48 @@ describe('CareerPilot AI Frontend Improvements', () => {
     unmount()
     expect(abortSpy).toHaveBeenCalled()
   })
+
+  it('15. landing sample score states reconcile to 54->58 (3 pillars) and 72->76 (4 pillars)', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    const { AMINA_SCORE_STATES, RESUME_PROOF } = await import('../data/landingSampleData')
+    const { LandingPage } = await import('../pages/LandingPage')
+
+    expect(AMINA_SCORE_STATES.threePillarsBeforeQuiz.score).toBe(54)
+    expect(AMINA_SCORE_STATES.threePillarsAfterQuiz.score).toBe(58)
+    expect(AMINA_SCORE_STATES.allFourBeforeQuiz.score).toBe(72)
+    expect(AMINA_SCORE_STATES.allFourAfterQuiz.score).toBe(76)
+    expect(AMINA_SCORE_STATES.pillarPoints).toEqual({
+      profile: '13.5',
+      resume: '22.2',
+      roadmapBefore: '18.0',
+      roadmapAfter: '22.5',
+      interview: '18.0',
+    })
+    expect(RESUME_PROOF.after).toContain('[number]')
+    expect(RESUME_PROOF.after).toContain('[before]')
+    expect(RESUME_PROOF.after).toContain('[after]')
+
+    render(
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>
+    )
+
+    const sampleLinks = screen.getAllByRole('link', { name: /See a sample report/i })
+    expect(sampleLinks.length).toBeGreaterThanOrEqual(3)
+    for (const link of sampleLinks) {
+      expect(link).toHaveAttribute('href', '/demo')
+    }
+
+    const quizButton = screen.getByRole('button', { name: /Try passing the quiz/i })
+    expect(screen.getByText('54')).toBeInTheDocument()
+    fireEvent.click(quizButton)
+    expect(screen.getByText('58')).toBeInTheDocument()
+
+    const interviewStep = screen.getByRole('button', {
+      name: /Practise and inspect where your answer broke down/i,
+    })
+    fireEvent.click(interviewStep)
+    expect(screen.getByText('76')).toBeInTheDocument()
+  })
 })

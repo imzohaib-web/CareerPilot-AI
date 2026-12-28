@@ -10,7 +10,7 @@ const NAV_LINKS = [
 
 export function LandingHeader() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState<string>('sample-report')
+  const [activeSection, setActiveSection] = useState<string | null>(null)
   const location = useLocation()
   const isHomePage = location.pathname === '/'
 
@@ -24,8 +24,18 @@ export function LandingHeader() {
 
     if (elements.length === 0 || typeof IntersectionObserver === 'undefined') return
 
+    const handleScrollTop = () => {
+      if (window.scrollY < 140) {
+        setActiveSection(null)
+      }
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
+        if (window.scrollY < 140) {
+          setActiveSection(null)
+          return
+        }
         const visible = entries
           .filter((e) => e.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)
@@ -33,11 +43,15 @@ export function LandingHeader() {
           setActiveSection(visible[0].target.id)
         }
       },
-      { rootMargin: '-25% 0px -55% 0px', threshold: [0.1, 0.4] }
+      { rootMargin: '-20% 0px -55% 0px', threshold: [0.1, 0.4] }
     )
 
     elements.forEach((el) => observer.observe(el))
-    return () => observer.disconnect()
+    window.addEventListener('scroll', handleScrollTop, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', handleScrollTop)
+    }
   }, [isHomePage])
 
   return (

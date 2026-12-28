@@ -3,7 +3,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ChevronDown, Clock, HelpCircle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { SAMPLE_ROLE_REPORTS, type SampleRoleReport } from '../../data/landingSampleData'
+import {
+  SAMPLE_ROLE_REPORTS,
+  formatPillarPoints,
+  type SampleRoleReport,
+} from '../../data/landingSampleData'
 
 type PillarKey = 'profile' | 'resume' | 'roadmap' | 'interview'
 
@@ -23,6 +27,7 @@ export function ReadinessReportPreview() {
     label: string
     weightPct: number
     earnedPts: number
+    earnedPtsLabel: string
     score: number
     ok: boolean
     evidence: string
@@ -32,7 +37,8 @@ export function ReadinessReportPreview() {
       key: 'profile',
       label: 'Profile',
       weightPct: 15,
-      earnedPts: readiness.breakdown.profile.contribution,
+      earnedPts: Number(formatPillarPoints(readiness.breakdown.profile.score, 0.15)),
+      earnedPtsLabel: formatPillarPoints(readiness.breakdown.profile.score, 0.15),
       score: readiness.breakdown.profile.score,
       ok: readiness.breakdown.profile.isCompleted,
       evidence: `${readiness.breakdown.profile.score}% · self-reported`,
@@ -42,7 +48,8 @@ export function ReadinessReportPreview() {
       key: 'resume',
       label: 'Resume ATS',
       weightPct: 30,
-      earnedPts: readiness.breakdown.resume.contribution,
+      earnedPts: Number(formatPillarPoints(readiness.breakdown.resume.score, 0.30)),
+      earnedPtsLabel: formatPillarPoints(readiness.breakdown.resume.score, 0.30),
       score: readiness.breakdown.resume.score,
       ok: report.inputs.resume.has_analysis && report.inputs.resume.score >= 70,
       evidence: `${readiness.breakdown.resume.score}/100 · PDF parsed`,
@@ -52,7 +59,8 @@ export function ReadinessReportPreview() {
       key: 'roadmap',
       label: 'Roadmap',
       weightPct: 30,
-      earnedPts: readiness.breakdown.roadmap.contribution,
+      earnedPts: Number(formatPillarPoints(readiness.breakdown.roadmap.score, 0.30)),
+      earnedPtsLabel: formatPillarPoints(readiness.breakdown.roadmap.score, 0.30),
       score: readiness.breakdown.roadmap.score,
       ok: (report.inputs.roadmap?.completion_percentage ?? 0) >= 70,
       evidence: `${readiness.breakdown.roadmap.score}% · quiz-verified`,
@@ -62,7 +70,8 @@ export function ReadinessReportPreview() {
       key: 'interview',
       label: 'Mock Interview',
       weightPct: 25,
-      earnedPts: readiness.breakdown.interview.contribution,
+      earnedPts: Number(formatPillarPoints(readiness.breakdown.interview.score, 0.25)),
+      earnedPtsLabel: formatPillarPoints(readiness.breakdown.interview.score, 0.25),
       score: readiness.breakdown.interview.score,
       ok:
         Boolean(report.inputs.interview?.has_interview) &&
@@ -229,7 +238,7 @@ export function ReadinessReportPreview() {
 
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="font-mono text-xs font-semibold tabular-nums text-[#181715]">
-                      {pillar.earnedPts}
+                      {pillar.earnedPtsLabel}
                       <span className="text-[#78716C] font-normal">/{pillar.weightPct}</span>
                     </span>
                     <ChevronDown
@@ -288,7 +297,7 @@ export function ReadinessReportPreview() {
               to="/demo"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-[#181715] underline underline-offset-4 hover:text-[#44403C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] rounded-sm"
             >
-              <span>Open full interactive sample</span>
+              <span>See a sample report</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>

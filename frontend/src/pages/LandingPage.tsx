@@ -38,9 +38,8 @@ export function LandingPage() {
                 </h1>
 
                 <p className="max-w-xl text-base sm:text-lg text-[#44403C] leading-relaxed">
-                  Upload your resume and pick a target role. CareerPilot scores your readiness,
-                  shows the skills you’re missing, and gives graduates and early-career engineers a
-                  plan to close the gaps.
+                  Upload your resume and choose a role. See your readiness score, your gaps and
+                  what to do next.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -52,17 +51,17 @@ export function LandingPage() {
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
 
-                  <a
-                    href="#sample-report"
+                  <Link
+                    to="/demo"
                     className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#D4D0C7] bg-white px-5 py-2.5 text-sm font-medium text-[#181715] shadow-xs transition-colors hover:bg-[#FAF9F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715]"
                   >
                     See a sample report
-                  </a>
+                  </Link>
                 </div>
 
                 <p className="text-xs text-[#57534E]">
-                  Your score shows how it was calculated. Advice cites your resume and our role
-                  rubrics.
+                  Account required to upload a PDF and save your report. Advice cites your resume
+                  and our role rubrics.
                 </p>
               </div>
 

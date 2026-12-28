@@ -15,7 +15,7 @@ export function EvidenceAndMentor() {
               id="proof-heading"
               className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#181715]"
             >
-              Specific fixes, not vague encouragement
+              See exactly what to rewrite
             </h2>
             <p className="text-base text-[#57534E] leading-relaxed">
               Every recommendation cites what is in your resume or where an interview answer left out
@@ -88,7 +88,7 @@ export function EvidenceAndMentor() {
                 id="mentor-heading"
                 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#181715]"
               >
-                Ask about your own results
+                Ask what to fix first
               </h2>
               <p className="text-base text-[#57534E] leading-relaxed">
                 The AI Career Mentor reads your saved profile, latest resume analysis, and career

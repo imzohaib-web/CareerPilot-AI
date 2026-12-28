@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Check, CircleAlert } from 'lucide-react'
-import { JOURNEY_STAGES } from '../../data/landingSampleData'
+import { AMINA_SCORE_STATES, JOURNEY_STAGES } from '../../data/landingSampleData'
 
 export function JourneyShowcase() {
   const [activeIdx, setActiveIdx] = useState<number>(3)
@@ -10,12 +10,19 @@ export function JourneyShowcase() {
 
   const displayedScore =
     currentStage.id === 'roadmap' && quizVerified
-      ? 59
+      ? AMINA_SCORE_STATES.threePillarsAfterQuiz.score
       : currentStage.id === 'interview' && quizVerified
-      ? 77
+      ? AMINA_SCORE_STATES.allFourAfterQuiz.score
       : currentStage.scoreSnapshot
 
   const isRoadmapVerifiedView = currentStage.id === 'roadmap' && quizVerified
+  const isInterviewVerifiedView = currentStage.id === 'interview' && quizVerified
+
+  const displayedPillarSummary = isRoadmapVerifiedView
+    ? `Profile ${AMINA_SCORE_STATES.pillarPoints.profile} + Resume ${AMINA_SCORE_STATES.pillarPoints.resume} + Roadmap ${AMINA_SCORE_STATES.pillarPoints.roadmapAfter} pts`
+    : isInterviewVerifiedView
+    ? `Profile ${AMINA_SCORE_STATES.pillarPoints.profile} + Resume ${AMINA_SCORE_STATES.pillarPoints.resume} + Roadmap ${AMINA_SCORE_STATES.pillarPoints.roadmapAfter} + Interview ${AMINA_SCORE_STATES.pillarPoints.interview} pts`
+    : currentStage.pillarSummary
 
   return (
     <section
@@ -29,7 +36,7 @@ export function JourneyShowcase() {
             id="journey-heading"
             className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#181715]"
           >
-            From resume to mock interview
+            From one PDF to a plan you can act on
           </h2>
           <p className="text-base text-[#57534E] leading-relaxed">
             Every step in CareerPilot carries your context forward. Follow one candidate—Amina
@@ -116,16 +123,16 @@ export function JourneyShowcase() {
                     <CircleAlert className="h-3.5 w-3.5 text-[#B45309]" aria-hidden="true" />
                   )}
                   <span>
-                    {isRoadmapVerifiedView ? 'Verified (3/3)' : currentStage.statusLabel}
+                    {isRoadmapVerifiedView ? 'Verified (2 of 3 passed)' : currentStage.statusLabel}
                   </span>
                 </span>
               </div>
 
               <div className="rounded-xl border border-[#EDEAE2] bg-[#FAF9F6] p-4 space-y-2">
-                <p className="text-xs font-medium text-[#57534E]">Observed output</p>
+                <p className="text-xs font-medium text-[#57534E]">Stage output</p>
                 <p className="text-sm text-[#181715] leading-relaxed">
                   {isRoadmapVerifiedView
-                    ? 'Task passed: PostgreSQL EXPLAIN ANALYZE & composite indexing (3/3 quiz answers verified on server).'
+                    ? 'Task passed: PostgreSQL EXPLAIN ANALYZE & composite indexing (3-question check passed).'
                     : currentStage.outputDetail}
                 </p>
               </div>
@@ -134,28 +141,28 @@ export function JourneyShowcase() {
                 <div className="rounded-xl border border-[#E3E0D8] bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-0.5">
                     <p className="text-xs font-semibold text-[#181715]">
-                      Try verifying this skill gap
+                      Check this skill
                     </p>
                     <p className="text-xs text-[#57534E]">
-                      Passing the 3-question check turns amber to green and updates readiness.
+                      Passing the 3-question check raises Roadmap from 60% to 75% (18.0 → 22.5 pts).
                     </p>
                   </div>
                   <button
                     type="button"
                     aria-pressed={quizVerified}
                     onClick={() => setQuizVerified((prev) => !prev)}
-                    className={`min-h-[40px] shrink-0 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] ${
+                    className={`min-h-[44px] shrink-0 rounded-lg px-3.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#181715] ${
                       quizVerified
                         ? 'border border-[#BBF7D0] bg-[#F0FDF4] text-[#166534] hover:bg-[#DCFCE7]'
                         : 'bg-[#181715] text-white hover:bg-[#292524]'
                     }`}
                   >
-                    {quizVerified ? 'Reset sample check' : 'Simulate 3/3 quiz pass'}
+                    {quizVerified ? 'Reset sample check' : 'Try passing the quiz'}
                   </button>
                 </div>
               )}
 
-              <div className="flex items-center justify-between border-t border-[#EDEAE2] pt-4">
+              <div className="flex items-center justify-between gap-4 border-t border-[#EDEAE2] pt-4">
                 <div>
                   <span className="text-xs text-[#57534E]">Running readiness score</span>
                   <div className="flex items-baseline gap-1.5 mt-0.5">
@@ -168,9 +175,16 @@ export function JourneyShowcase() {
                     </span>
                     <span className="font-mono text-xs text-[#78716C] tabular-nums">/ 100</span>
                   </div>
+                  <p className="mt-1.5 text-xs font-mono tabular-nums text-[#57534E] whitespace-nowrap overflow-x-auto">
+                    {displayedPillarSummary}
+                  </p>
                 </div>
                 <span className="text-xs font-medium text-[#57534E] text-right">
-                  {isRoadmapVerifiedView ? '+5 pts from verified skill' : currentStage.deltaNote}
+                  {isRoadmapVerifiedView
+                    ? '3 of 4 pillars · Roadmap 18.0 → 22.5 pts'
+                    : isInterviewVerifiedView
+                    ? 'All 4 pillars · With quiz verified'
+                    : currentStage.deltaNote}
                 </span>
               </div>
             </div>
