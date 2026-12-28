@@ -452,13 +452,10 @@ describe('CareerPilot AI Frontend Improvements', () => {
     expect(abortSpy).toHaveBeenCalled()
   })
 
-  it('15. landing sample score states reconcile to 54->58 (3 pillars) and 72->76 (4 pillars)', async () => {
-    const { fireEvent } = await import('@testing-library/react')
+  it('15. landing page renders design sections, unified sample data (72 -> 76), and real routes', async () => {
     const { AMINA_SCORE_STATES, RESUME_PROOF } = await import('../data/landingSampleData')
     const { LandingPage } = await import('../pages/LandingPage')
 
-    expect(AMINA_SCORE_STATES.threePillarsBeforeQuiz.score).toBe(54)
-    expect(AMINA_SCORE_STATES.threePillarsAfterQuiz.score).toBe(58)
     expect(AMINA_SCORE_STATES.allFourBeforeQuiz.score).toBe(72)
     expect(AMINA_SCORE_STATES.allFourAfterQuiz.score).toBe(76)
     expect(AMINA_SCORE_STATES.pillarPoints).toEqual({
@@ -478,21 +475,39 @@ describe('CareerPilot AI Frontend Improvements', () => {
       </MemoryRouter>
     )
 
-    const sampleLinks = screen.getAllByRole('link', { name: /See a sample report/i })
-    expect(sampleLinks.length).toBeGreaterThanOrEqual(3)
-    for (const link of sampleLinks) {
-      expect(link).toHaveAttribute('href', '/demo')
+    // Hero score card and pillar points
+    expect(screen.getByText('72')).toBeInTheDocument()
+    expect(screen.getByText('13.5 / 15')).toBeInTheDocument()
+    expect(screen.getByText('22.2 / 30')).toBeInTheDocument()
+    expect(screen.getByText('18.0 / 30')).toBeInTheDocument()
+    expect(screen.getByText('18.0 / 25')).toBeInTheDocument()
+    expect(screen.getByText(/Pass it: score 72 → 76/i)).toBeInTheDocument()
+
+    // Links to real routes
+    const sampleReportLinks = screen.getAllByRole('link', { name: /See a sample report/i })
+    expect(sampleReportLinks.length).toBeGreaterThanOrEqual(1)
+    expect(sampleReportLinks[0]).toHaveAttribute('href', '/demo')
+
+    const analyzeLinks = screen.getAllByRole('link', { name: /Analyze my resume/i })
+    expect(analyzeLinks.length).toBe(2)
+    for (const link of analyzeLinks) {
+      expect(link).toHaveAttribute('href', '/register')
     }
 
-    const quizButton = screen.getByRole('button', { name: /Try passing the quiz/i })
-    expect(screen.getByText('54')).toBeInTheDocument()
-    fireEvent.click(quizButton)
-    expect(screen.getByText('58')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Sign up/i })).toHaveAttribute('href', '/register')
+    expect(screen.getByRole('link', { name: /Sign in/i })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: /Privacy/i })).toHaveAttribute('href', '/privacy')
+    expect(screen.getByRole('link', { name: /Terms/i })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: /Contact/i })).toHaveAttribute('href', '/contact')
+    expect(screen.getByRole('link', { name: /GitHub/i })).toHaveAttribute(
+      'href',
+      'https://github.com/imzohaib-web/CareerPilot-AI'
+    )
 
-    const interviewStep = screen.getByRole('button', {
-      name: /Practise and inspect where your answer broke down/i,
-    })
-    fireEvent.click(interviewStep)
-    expect(screen.getByText('76')).toBeInTheDocument()
+    // Keyboard-focusable card row
+    expect(screen.getByRole('region', { name: /Sample readiness report modules/i })).toHaveAttribute(
+      'tabindex',
+      '0'
+    )
   })
 })

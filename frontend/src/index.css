@@ -61,6 +61,58 @@
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Landing page palette (scoped strictly to public landing page) */
+.landing-theme {
+  --lp-bg: #F5F8EF;
+  --lp-surface: #FFFFFF;
+  --lp-ink: #131612;
+  --lp-muted: #555A53;
+  --lp-nav: #3D423B;
+  --lp-green: #08482D;
+  --lp-green-hover: #04301D;
+  --lp-green-dark: #06331F;
+  --lp-green-track: #2F6A4D;
+  --lp-pill: #DAE7C7;
+  --lp-pill-ink: #17402A;
+  --lp-tint: #EAF1DF;
+  --lp-border: #DEE5D3;
+  --lp-muted-on-dark: #BFD3C4;
+  --lp-score-muted: #C5DACD;
+  --lp-amber-ink: #7A5A12;
+  --lp-amber-border: #96701F;
+  --lp-amber-bg: #FAF3E1;
+  --lp-amber-dark: #E5C57A;
+
+  background-color: var(--lp-bg);
+  color: var(--lp-ink);
+  font-family: "InterVariable", Inter, system-ui, sans-serif;
+}
+
+.landing-card-row {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.landing-card-row::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 1320px) {
+  .landing-card-tilt-left {
+    transform: perspective(900px) rotateY(10deg);
+  }
+  .landing-card-tilt-right {
+    transform: perspective(900px) rotateY(-10deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-card-tilt-left,
+  .landing-card-tilt-right {
+    transform: none;
+  }
+}
+
 @layer base {
   html {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
