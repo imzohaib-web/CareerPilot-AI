@@ -79,7 +79,7 @@ describe('Clerk Frontend Auth Integration', () => {
     )
     expect(screen.getByTestId('clerk-signin')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /Sign in to CareerPilot/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Try the demo, no account needed/i })).toHaveAttribute('href', '/demo')
+    expect(screen.getByText(/Continue your journey towards a stronger career\./i)).toBeInTheDocument()
 
     render(
       <MemoryRouter initialEntries={['/signup']}>
@@ -91,6 +91,7 @@ describe('Clerk Frontend Auth Integration', () => {
       </MemoryRouter>,
     )
     expect(screen.getByTestId('clerk-signup')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Create your CareerPilot account/i })).toBeInTheDocument()
   })
 
   it('shows loading state while Clerk is restoring session and redirects when unauthenticated', () => {

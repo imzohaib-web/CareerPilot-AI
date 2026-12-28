@@ -14,11 +14,15 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Sign In" heading="Sign in to CareerPilot">
+    <AuthLayout
+      title="Sign In"
+      heading="Sign in to CareerPilot"
+      subtitle="Continue your journey towards a stronger career."
+    >
       {isSignedIn && isRestoringSession ? (
-        <div className="flex flex-col items-center justify-center py-10 gap-3 text-[#57534E]">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#E3E0D8] border-t-[#181715]" />
-          <span className="text-sm font-medium text-[#181715]">Completing sign-in…</span>
+        <div className="flex flex-col items-center justify-center py-10 gap-3 text-[#555A53]">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#DEE5D3] border-t-[#08482D]" />
+          <span className="text-sm font-medium text-[#131612]">Completing sign-in…</span>
         </div>
       ) : (
         <div className="w-full">

@@ -1,28 +1,33 @@
 export const clerkAuthAppearance = {
   variables: {
-    colorPrimary: '#181715',
-    colorText: '#181715',
-    colorTextSecondary: '#57534E',
+    colorPrimary: '#08482D',
+    colorText: '#131612',
+    colorTextSecondary: '#555A53',
     colorBackground: '#FFFFFF',
     colorInputBackground: '#FFFFFF',
-    colorInputText: '#181715',
-    borderRadius: '0.5rem',
-    fontFamily: '"InterVariable", "Plus Jakarta Sans", Inter, system-ui, sans-serif',
+    colorInputText: '#131612',
+    borderRadius: '0.625rem',
+    fontFamily: '"InterVariable", Inter, system-ui, sans-serif',
   },
   elements: {
     rootBox: 'w-full',
     cardBox: 'w-full shadow-none border-0 bg-transparent',
-    card: 'w-full shadow-none border-0 bg-transparent p-0 gap-4',
+    card: 'w-full shadow-none border-0 bg-transparent p-0 gap-3.5',
     header: 'hidden',
     headerTitle: 'hidden',
     headerSubtitle: 'hidden',
     socialButtonsBlockButton:
-      'border border-[#D4D0C7] bg-white text-[#181715] hover:bg-[#FAF9F6] shadow-xs font-medium',
-    formButtonPrimary:
-      'bg-[#181715] hover:bg-[#292524] active:bg-[#11100E] text-white shadow-xs font-medium',
+      'min-h-[44px] rounded-[10px] border border-[#DEE5D3] bg-white text-[#131612] hover:bg-[#F5F8EF] shadow-none font-medium text-[14px]',
+    dividerLine: 'bg-[#DEE5D3]',
+    dividerText: 'text-[#555A53] text-[13px]',
+    formFieldLabel: 'text-[#131612] text-[13px] font-medium',
     formFieldInput:
-      'border-[#D4D0C7] focus:border-[#181715] focus:ring-[#181715]',
-    footerActionLink: 'text-[#181715] font-medium hover:text-[#292524]',
-    footer: 'bg-transparent border-0 pt-2',
+      'min-h-[42px] rounded-[10px] border-[#DEE5D3] bg-white text-[#131612] text-[14px] focus:border-[#08482D] focus:ring-[#08482D]',
+    formFieldAction: 'text-[#08482D] hover:text-[#04301D] text-[13px] font-medium',
+    formButtonPrimary:
+      'min-h-[44px] rounded-full bg-[#08482D] hover:bg-[#04301D] active:bg-[#04301D] text-white shadow-none font-semibold text-[15px]',
+    footerActionText: 'text-[#555A53] text-[13px]',
+    footerActionLink: 'text-[#08482D] font-semibold hover:text-[#04301D] text-[13px]',
+    footer: 'bg-transparent border-0 pt-1',
   },
 }

@@ -14,11 +14,15 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthLayout title="Sign Up" heading="Create your CareerPilot account">
+    <AuthLayout
+      title="Sign Up"
+      heading="Create your CareerPilot account"
+      subtitle="Upload your resume, see your gaps, and build your plan."
+    >
       {isSignedIn && isRestoringSession ? (
-        <div className="flex flex-col items-center justify-center py-10 gap-3 text-[#57534E]">
-          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#E3E0D8] border-t-[#181715]" />
-          <span className="text-sm font-medium text-[#181715]">Completing sign-up…</span>
+        <div className="flex flex-col items-center justify-center py-10 gap-3 text-[#555A53]">
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#DEE5D3] border-t-[#08482D]" />
+          <span className="text-sm font-medium text-[#131612]">Completing sign-up…</span>
         </div>
       ) : (
         <div className="w-full">
