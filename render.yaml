@@ -1,17 +1,50 @@
 services:
   - type: web
-    name: careerpilot-api
+    name: careerpilot-express
+    runtime: node
+    region: oregon
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_NAME
+        value: careerpilot_ai
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: PYTHON_AI_SERVICE_URL
+        sync: false
+      - key: INTERNAL_SERVICE_SECRET
+        sync: false
+      - key: AI_SERVICE_TIMEOUT_MS
+        value: "120000"
+      - key: RESUME_MAX_SIZE_MB
+        value: "5"
+
+  - type: web
+    name: careerpilot-ai
     runtime: python
     region: oregon
     plan: free
-    buildCommand: cd backend && pip install -r requirements.txt
-    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
       - key: MONGODB_URI
         sync: false
       - key: MONGODB_NAME
         value: careerpilot_ai
-      - key: JWT_SECRET
+      - key: INTERNAL_SERVICE_SECRET
         sync: false
       - key: ALIBABA_CLOUD_API_KEY
         sync: false
@@ -19,12 +52,21 @@ services:
         sync: false
       - key: ALIBABA_CLOUD_MODEL
         value: qwen-plus
-      - key: FRONTEND_ORIGIN
-        sync: false
       - key: QWEN_TIMEOUT
         value: "60"
+      - key: QWEN_ENABLE_THINKING
+        value: "false"
+      - key: EMBEDDING_MODEL
+        value: text-embedding-v3
+      - key: EMBEDDING_DIMENSIONS
+        value: "1024"
+      - key: ATLAS_VECTOR_INDEX_NAME
+        value: rag_chunks_vector
       - key: RESUME_MAX_SIZE_MB
         value: "5"
-      - key: ALLOWED_DEMO_USERS
-        value: "demo@careerpilot.ai,umerzohaibumer@gmail.com"
-    healthCheckPath: /api/health
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: TRUSTED_PROXY
+        value: "true"
+      - key: GLOBAL_LLM_CALLS_PER_MINUTE
+        value: "120"

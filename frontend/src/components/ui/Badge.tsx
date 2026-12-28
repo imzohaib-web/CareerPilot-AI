@@ -23,44 +23,44 @@ const variantStyles: Record<
   { container: string; dot: string; text: string }
 > = {
   default: {
-    container: 'bg-slate-100 text-slate-800 border-slate-200/90',
-    dot: 'bg-slate-500',
-    text: 'text-slate-800',
+    container: 'bg-[#F5F3EE] text-[#44403C] border-[#E3E0D8]',
+    dot: 'bg-[#78716C]',
+    text: 'text-[#44403C]',
   },
   brand: {
-    container: 'bg-brand-50 text-brand-900 border-brand-200',
-    dot: 'bg-brand-600',
-    text: 'text-brand-900',
+    container: 'bg-[#F5F3EE] text-[#181715] border-[#D4D0C7]',
+    dot: 'bg-[#181715]',
+    text: 'text-[#181715]',
   },
   success: {
-    container: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+    container: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     dot: 'bg-emerald-600',
-    text: 'text-emerald-900',
+    text: 'text-emerald-800',
   },
   warning: {
-    container: 'bg-amber-50 text-amber-950 border-amber-200',
-    dot: 'bg-amber-500',
-    text: 'text-amber-950',
+    container: 'bg-amber-50 text-amber-900 border-amber-200',
+    dot: 'bg-amber-600',
+    text: 'text-amber-900',
   },
   danger: {
-    container: 'bg-rose-50 text-rose-950 border-rose-200',
-    dot: 'bg-rose-600',
-    text: 'text-rose-950',
+    container: 'bg-red-50 text-red-800 border-red-200',
+    dot: 'bg-red-600',
+    text: 'text-red-800',
   },
   info: {
-    container: 'bg-sky-50 text-sky-950 border-sky-200',
-    dot: 'bg-sky-500',
-    text: 'text-sky-950',
+    container: 'bg-[#FAF9F6] text-[#44403C] border-[#E3E0D8]',
+    dot: 'bg-[#57534E]',
+    text: 'text-[#44403C]',
   },
   neutral: {
-    container: 'bg-white text-slate-700 border-slate-200 shadow-2xs',
-    dot: 'bg-slate-400',
-    text: 'text-slate-700',
+    container: 'bg-white text-[#44403C] border-[#E3E0D8]',
+    dot: 'bg-[#A8A29E]',
+    text: 'text-[#44403C]',
   },
 }
 
 const sizeStyles: Record<BadgeSize, string> = {
-  sm: 'text-[10px] px-2 py-0.5 gap-1 rounded font-semibold',
+  sm: 'text-[11px] px-2 py-0.5 gap-1.5 rounded-md font-medium',
   md: 'text-xs px-2.5 py-1 gap-1.5 rounded-md font-medium',
 }
 
@@ -77,7 +77,7 @@ export const Badge: React.FC<BadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center border tracking-wide select-none ${
+      className={`inline-flex items-center border select-none whitespace-nowrap ${
         styles.container
       } ${sizeStyles[size]} ${className}`}
       {...props}

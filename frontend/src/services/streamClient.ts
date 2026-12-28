@@ -1,4 +1,4 @@
-import { clearToken, getToken } from './apiClient'
+import { getSessionToken, notifyUnauthorized } from './apiClient'
 
 export interface StreamError {
   category:
@@ -67,7 +67,7 @@ export async function streamPost<TDone = unknown>(
     }
   }
 
-  const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+  const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000'
   const url = `${baseUrl.replace(/\/$/, '')}${path.startsWith('/') ? path : `/${path}`}`
 
   const headers: Record<string, string> = {
@@ -75,7 +75,7 @@ export async function streamPost<TDone = unknown>(
     Accept: 'text/event-stream',
   }
 
-  const token = getToken()
+  const token = await getSessionToken()
   if (token) {
     headers.Authorization = `Bearer ${token}`
   }
@@ -120,7 +120,7 @@ export async function streamPost<TDone = unknown>(
     }
 
     if (status === 401) {
-      clearToken()
+      notifyUnauthorized()
       const err: StreamError = {
         category: 'authentication',
         message: errorDetail || 'Authentication failed. Please sign in again.',

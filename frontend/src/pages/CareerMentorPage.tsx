@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -17,6 +17,7 @@ import {
 
 import { GroundedSourcesSection } from '../components/common/GroundedSourcesSection'
 import { MessageContent } from '../components/chat/MessageContent'
+import { useChatScroll } from '../hooks/useChatScroll'
 import { describeApiError } from '../services/apiClient'
 import * as chatService from '../services/chat'
 import * as progressService from '../services/progress'
@@ -61,37 +62,20 @@ export function CareerMentorPage() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(true)
   const [historyError, setHistoryError] = useState<string | null>(null)
   const [contextInfo, setContextInfo] = useState<MentorContextInfo | null>(null)
-  const [showScrollBottom, setShowScrollBottom] = useState(false)
   const [fallbackNotice, setFallbackNotice] = useState<string | null>(null)
 
   const abortControllerRef = useRef<AbortController | null>(null)
   const pendingDeltasRef = useRef<string>('')
   const rafIdRef = useRef<number | null>(null)
-  const isNearBottomRef = useRef<boolean>(true)
   const fallbackCountRef = useRef<number>(0)
 
-  // Track window scroll to determine whether to auto-scroll or display the scroll-to-latest button
-  useEffect(() => {
-    function handleScroll() {
-      const scrollHeight = document.documentElement.scrollHeight
-      const currentScroll = window.innerHeight + window.scrollY
-      const isNear = scrollHeight - currentScroll <= 150
-      isNearBottomRef.current = isNear
-      if (isNear) {
-        setShowScrollBottom(false)
-      }
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  const scrollToBottomIfNear = useCallback(() => {
-    if (isNearBottomRef.current) {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
-    } else {
-      setShowScrollBottom(true)
-    }
-  }, [])
+  const {
+    containerRef: messagesContainerRef,
+    showScrollBottom,
+    handleScroll: handleMessagesScroll,
+    scrollToBottomIfNear,
+    scrollToBottom,
+  } = useChatScroll()
 
   // Restore stored conversation on mount
   const loadHistory = useCallback(async () => {
@@ -371,9 +355,9 @@ export function CareerMentorPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-4xl flex-col px-4 sm:px-6 lg:px-8 py-6 relative">
+    <div className="mx-auto flex h-[calc(100dvh-9.5rem)] md:h-[calc(100dvh-7.5rem)] min-h-[460px] w-full max-w-4xl flex-col px-4 sm:px-6 lg:px-8 pt-4 pb-2 relative">
       {/* ── Header ──────────────────────────────────────────────────────── */}
-      <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-slate-200">
+      <header className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-3 border-b border-slate-200">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">AI Career Mentor</h1>
           <p className="mt-0.5 text-xs text-slate-500">
@@ -388,10 +372,18 @@ export function CareerMentorPage() {
       </header>
 
       {/* ── Context Grounding Banner ─────────────────────────────────────── */}
-      {contextInfo && <ContextBanner info={contextInfo} />}
+      {contextInfo && (
+        <div className="shrink-0">
+          <ContextBanner info={contextInfo} />
+        </div>
+      )}
 
       {/* ── Conversation Thread ─────────────────────────────────────────── */}
-      <div className="mt-4 flex-1 space-y-4 pb-6">
+      <div
+        ref={messagesContainerRef}
+        onScroll={handleMessagesScroll}
+        className="mt-4 flex-1 min-h-0 overflow-y-auto space-y-4 pr-1 pb-2"
+      >
         {isLoadingHistory ? (
           <ConversationSkeleton />
         ) : messages.length === 0 ? (
@@ -402,7 +394,10 @@ export function CareerMentorPage() {
           />
         ) : (
           messages.map((message, index) => (
-            <MessageBubble key={index} message={message} />
+            <MessageBubble
+              key={`${message.role}-${message.created_at}-${index}`}
+              message={message}
+            />
           ))
         )}
       </div>
@@ -411,12 +406,8 @@ export function CareerMentorPage() {
       {showScrollBottom && (
         <button
           type="button"
-          onClick={() => {
-            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' })
-            setShowScrollBottom(false)
-            isNearBottomRef.current = true
-          }}
-          className="fixed bottom-24 right-8 z-30 flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-lg hover:bg-slate-800 transition animate-fade-in cursor-pointer"
+          onClick={scrollToBottom}
+          className="absolute bottom-28 right-8 z-30 flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-lg hover:bg-slate-800 transition animate-fade-in cursor-pointer"
           aria-label="Scroll to latest messages"
         >
           <ArrowDown className="h-3.5 w-3.5" />
@@ -424,8 +415,8 @@ export function CareerMentorPage() {
         </button>
       )}
 
-      {/* ── Sticky Composer Box ──────────────────────────────────────────── */}
-      <div className="sticky bottom-0 z-20 bg-slate-50/95 pb-4 pt-2">
+      {/* ── Anchored Composer Box ────────────────────────────────────────── */}
+      <div className="shrink-0 bg-[#F7F5F0] pb-1 pt-2">
         {fallbackNotice && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900 animate-fade-in">
             <div className="flex items-center gap-1.5">
@@ -570,7 +561,7 @@ function ContextBanner({ info }: { info: MentorContextInfo }) {
 
 // ── Message Bubble ───────────────────────────────────────────────────────
 
-function MessageBubble({ message }: { message: ChatMessage }) {
+const MessageBubble = memo(function MessageBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === 'user'
   const time = formatTime(message.created_at)
 
@@ -632,14 +623,14 @@ function MessageBubble({ message }: { message: ChatMessage }) {
         )}
       </div>
 
-      {isUser && (
+        {isUser && (
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-700 shadow-xs mt-0.5">
           <User className="h-3.5 w-3.5" />
         </div>
       )}
     </div>
   )
-}
+})
 
 function InlineThinkingDots() {
   return (

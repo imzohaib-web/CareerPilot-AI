@@ -19,41 +19,25 @@ import { RoadmapPage } from './pages/RoadmapPage'
 import { SkillGapPage } from './pages/SkillGapPage'
 import { StudyCalendarPage } from './pages/StudyCalendarPage'
 
+import { DemoDashboardPage } from './pages/DemoDashboardPage'
 import { LandingPage } from './pages/LandingPage'
+import { PrivacyPage } from './pages/PrivacyPage'
+import { TermsPage } from './pages/TermsPage'
+import { ContactPage } from './pages/ContactPage'
 import { useAuth } from './context/AuthContext'
-import { getToken } from './services/apiClient'
 
-function LandingRoute() {
-  const { isAuthenticated, isRestoringSession, isWakingUp } = useAuth()
-  const hasTokenHint = Boolean(getToken())
+function RootRoute() {
+  const { isAuthenticated } = useAuth()
 
-  // If a login hint is present and session restoration is actively in progress,
-  // do not flash the public landing page to returning visitors.
-  if (hasTokenHint && isRestoringSession) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 text-slate-500 p-4 text-center">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600" />
-        <span className="text-sm font-medium text-slate-700">Loading session…</span>
-        {isWakingUp && (
-          <p
-            role="status"
-            aria-live="polite"
-            className="text-xs text-slate-500 max-w-xs animate-fade-in"
-          >
-            Waking up the demo server. This can take up to a minute.
-          </p>
-        )}
-      </div>
-    )
-  }
-
-  // Authenticated visitors visiting / are redirected to the existing dashboard
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />
   }
 
-  // Logged-out visitors render the public landing page immediately without any API request
-  return <LandingPage />
+  return (
+    <ErrorBoundary fallbackTitle="Landing Page Error">
+      <LandingPage />
+    </ErrorBoundary>
+  )
 }
 
 function App() {
@@ -63,18 +47,26 @@ function App() {
         <ToastProvider>
           <BrowserRouter>
           <Routes>
-            {/* Public Landing Route */}
+            {/* Root Route: /dashboard when signed in, public LandingPage when signed out */}
+            <Route path="/" element={<RootRoute />} />
+
+            {/* Public Legal & Contact Routes */}
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/contact" element={<ContactPage />} />
+
+            {/* Public Read-Only Demo Route */}
             <Route
-              path="/"
+              path="/demo"
               element={
-                <ErrorBoundary fallbackTitle="Landing Error">
-                  <LandingRoute />
+                <ErrorBoundary fallbackTitle="Demo Error">
+                  <DemoDashboardPage />
                 </ErrorBoundary>
               }
             />
 
             <Route
-              path="/login"
+              path="/login/*"
               element={
                 <ErrorBoundary fallbackTitle="Login Error">
                   <LoginPage />
@@ -82,13 +74,14 @@ function App() {
               }
             />
             <Route
-              path="/register"
+              path="/signup/*"
               element={
-                <ErrorBoundary fallbackTitle="Registration Error">
+                <ErrorBoundary fallbackTitle="Sign Up Error">
                   <RegisterPage />
                 </ErrorBoundary>
               }
             />
+            <Route path="/register/*" element={<Navigate to="/signup" replace />} />
 
             {/* Dev-Only Accessible Route (Hidden in Production) */}
             {import.meta.env.DEV && (
@@ -126,6 +119,11 @@ function App() {
             {import.meta.env.DEV && (
               <Route path="/preview-shell" element={<AppLayout />}>
                 <Route index element={<ProgressDashboardPage />} />
+                <Route path="resume" element={<ResumeAnalyzerPage />} />
+                <Route path="skill-gap" element={<SkillGapPage />} />
+                <Route path="roadmap" element={<RoadmapPage />} />
+                <Route path="interview" element={<MockInterviewPage />} />
+                <Route path="calendar" element={<StudyCalendarPage />} />
                 <Route path="design-system" element={<DesignSystemPage />} />
               </Route>
             )}

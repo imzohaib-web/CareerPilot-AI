@@ -1,32 +1,55 @@
 import axios, { AxiosError } from 'axios'
 
-const TOKEN_STORAGE_KEY = 'careerpilot_token'
+type TokenProvider = () => Promise<string | null>
+type UnauthorizedHandler = () => void
+
+let tokenProvider: TokenProvider | null = null
+let unauthorizedHandler: UnauthorizedHandler | null = null
 
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000',
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5000',
   headers: { 'Content-Type': 'application/json' },
 })
 
-// Attach the JWT to every request from a single place.
-apiClient.interceptors.request.use((config) => {
-  const token = getToken()
+export function registerTokenProvider(provider: TokenProvider | null): void {
+  tokenProvider = provider
+}
+
+export function registerUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler
+}
+
+export async function getSessionToken(): Promise<string | null> {
+  if (!tokenProvider) return null
+  try {
+    return await tokenProvider()
+  } catch {
+    return null
+  }
+}
+
+export function notifyUnauthorized(): void {
+  unauthorizedHandler?.()
+}
+
+// Attach the current Clerk session token to every authenticated request.
+apiClient.interceptors.request.use(async (config) => {
+  const token = await getSessionToken()
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
   return config
 })
 
-export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_STORAGE_KEY)
-}
-
-export function setToken(token: string): void {
-  localStorage.setItem(TOKEN_STORAGE_KEY, token)
-}
-
-export function clearToken(): void {
-  localStorage.removeItem(TOKEN_STORAGE_KEY)
-}
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      notifyUnauthorized()
+    }
+    return Promise.reject(error)
+  },
+)
 
 /** Map any axios error to a user-friendly message and category. */
 export function describeApiError(error: unknown): {
@@ -42,6 +65,16 @@ export function describeApiError(error: unknown): {
 } {
   if (error instanceof AxiosError) {
     if (!error.response) {
+      const isTimeout =
+        error.code === 'ECONNABORTED' ||
+        error.code === 'ETIMEDOUT' ||
+        error.message.toLowerCase().includes('timeout')
+      if (isTimeout) {
+        return {
+          category: 'network',
+          message: 'The request timed out while waiting for the server. Please try again.',
+        }
+      }
       return {
         category: 'network',
         message: 'Cannot reach the server. Check that the backend is running.',

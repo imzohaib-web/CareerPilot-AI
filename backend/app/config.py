@@ -45,10 +45,8 @@ def _parse_origins(raw: str) -> list[str]:
 MONGODB_URI = os.getenv("MONGODB_URI", "")
 MONGODB_NAME = os.getenv("MONGODB_NAME", "careerpilot_ai")
 
-# --- Auth ---
-JWT_SECRET = os.getenv("JWT_SECRET", "")
-JWT_ALGORITHM = "HS256"
-JWT_EXPIRES_MINUTES = int(os.getenv("JWT_EXPIRES_MINUTES", "1440"))
+# --- Internal Service-to-Service Auth ---
+INTERNAL_SERVICE_SECRET = os.getenv("INTERNAL_SERVICE_SECRET", "")
 
 # --- AI (Alibaba Cloud Model Studio / Qwen) ---
 ALIBABA_CLOUD_API_KEY = os.getenv("ALIBABA_CLOUD_API_KEY", "")

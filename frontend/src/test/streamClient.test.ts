@@ -237,8 +237,10 @@ describe('streamClient SSE Stream Reader', () => {
     expect(err1?.code).toBe('AI_SERVICE_UNAVAILABLE')
   })
 
-  it('handles HTTP 401 and clears stored auth token', async () => {
-    localStorage.setItem('careerpilot_token', 'expired-token')
+  it('handles HTTP 401 and notifies unauthorized handler', async () => {
+    const { registerUnauthorizedHandler } = await import('../services/apiClient')
+    const onUnauthorized = vi.fn()
+    registerUnauthorizedHandler(onUnauthorized)
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ detail: 'Token expired' }), {
@@ -262,12 +264,14 @@ describe('streamClient SSE Stream Reader', () => {
       )
     } catch {
       // expected thrown error on HTTP non-200
+    } finally {
+      registerUnauthorizedHandler(null)
     }
 
     const err2 = errorResult as StreamError | null
     expect(err2?.status).toBe(401)
     expect(err2?.category).toBe('authentication')
-    expect(localStorage.getItem('careerpilot_token')).toBeNull()
+    expect(onUnauthorized).toHaveBeenCalledTimes(1)
   })
 
   it('handles HTTP 429 and includes Retry-After message', async () => {

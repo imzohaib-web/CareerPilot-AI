@@ -28,11 +28,11 @@ const variantStyles: Record<
   }
 > = {
   info: {
-    container: 'bg-sky-50 border-sky-200/90 text-sky-950',
-    title: 'text-sky-950 font-bold',
-    description: 'text-sky-900',
-    icon: <Info className="h-4 w-4 text-sky-700 shrink-0" aria-hidden="true" />,
-    closeBtn: 'text-sky-700 hover:text-sky-950 hover:bg-sky-100',
+    container: 'bg-[#FAF9F6] border-[#E3E0D8] text-[#181715]',
+    title: 'text-[#181715] font-semibold',
+    description: 'text-[#44403C]',
+    icon: <Info className="h-4 w-4 text-[#57534E] shrink-0" aria-hidden="true" />,
+    closeBtn: 'text-[#57534E] hover:text-[#181715] hover:bg-[#EFECE4]',
   },
   success: {
     container: 'bg-emerald-50 border-emerald-200/90 text-emerald-950',

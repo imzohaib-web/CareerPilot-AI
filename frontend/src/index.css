@@ -3,59 +3,114 @@
 @import "tailwindcss/utilities";
 
 :root {
-  /* Surface colors */
-  --surface-base: #f8fafc;
-  --surface-card: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --surface-muted: #e2e8f0;
+  /* Surface colors — Warm Paper & Crisp White */
+  --surface-base: #F7F5F0;
+  --surface-card: #FFFFFF;
+  --surface-subtle: #FAF9F6;
+  --surface-muted: #EFECE4;
 
   /* Typography / Content tiers (all strictly >= 4.5:1 on light surfaces) */
-  --content-primary: #0f172a;    /* slate-900: 15.3:1 on white, 14.7:1 on slate-50 */
-  --content-secondary: #334155;  /* slate-700: 9.6:1 on white, 9.2:1 on slate-50 */
-  --content-tertiary: #475569;   /* slate-600: 5.9:1 on white, 5.6:1 on slate-50 */
-  --content-muted: #64748b;      /* slate-500: used only for disabled/subtle indicators */
+  --content-primary: #181715;    /* Ink 900 */
+  --content-secondary: #44403C;  /* Ink 700 */
+  --content-tertiary: #57534E;   /* Ink 600 */
+  --content-muted: #78716C;      /* Ink 500 */
 
   /* Borders */
-  --border-subtle: #f1f5f9;
-  --border-default: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-subtle: #EDEAE2;
+  --border-default: #E3E0D8;
+  --border-strong: #D4D0C7;
 
-  /* Brand / Primary */
-  --color-brand-primary: #7c3aed; /* violet-600 */
-  --color-brand-hover: #6d28d9;   /* violet-700 */
-  --color-brand-active: #5b21b6;  /* violet-800 */
-  --color-brand-subtle: #f5f3ff;  /* violet-50 */
-  --color-brand-border: #ddd6fe;  /* violet-200 */
+  /* Primary Action (Ink) */
+  --color-brand-primary: #181715;
+  --color-brand-hover: #292524;
+  --color-brand-active: #11100E;
+  --color-brand-subtle: #F5F3EE;
+  --color-brand-border: #E3E0D8;
 
   /* Semantic Feedback */
-  --color-success-bg: #ecfdf5;
-  --color-success-border: #a7f3d0;
-  --color-success-text: #065f46;  /* >= 6.5:1 contrast */
-  --color-success-solid: #059669;
+  /* Green: exclusively verified skills and completed evidence */
+  --color-success-bg: #F0FDF4;
+  --color-success-border: #BBF7D0;
+  --color-success-text: #166534;
+  --color-success-solid: #15803D;
 
-  --color-warning-bg: #fffbeb;
-  --color-warning-border: #fde68a;
-  --color-warning-text: #78350f;  /* >= 6.8:1 contrast */
-  --color-warning-solid: #d97706;
+  /* Amber: attention-required states and skill gaps */
+  --color-warning-bg: #FFFBEB;
+  --color-warning-border: #FDE68A;
+  --color-warning-text: #92400E;
+  --color-warning-solid: #B45309;
 
-  --color-danger-bg: #fff1f2;
-  --color-danger-border: #fecdd3;
-  --color-danger-text: #881337;   /* >= 7.0:1 contrast */
-  --color-danger-solid: #e11d48;
+  /* Red: genuine errors only */
+  --color-danger-bg: #FEF2F2;
+  --color-danger-border: #FECACA;
+  --color-danger-text: #991B1B;
+  --color-danger-solid: #B91C1C;
 
-  --color-info-bg: #f0f9ff;
-  --color-info-border: #bae6fd;
-  --color-info-text: #075985;     /* >= 6.2:1 contrast */
-  --color-info-solid: #0284c7;
+  --color-info-bg: #F5F3EE;
+  --color-info-border: #E3E0D8;
+  --color-info-text: #44403C;
+  --color-info-solid: #57534E;
 
   /* Focus ring */
-  --ring-color: #7c3aed;
-  --ring-offset: #ffffff;
+  --ring-color: #181715;
+  --ring-offset: #FFFFFF;
 
   /* Motion */
   --motion-fast: 150ms;
   --motion-normal: 250ms;
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Landing page palette (scoped strictly to public landing page) */
+.landing-theme {
+  --lp-bg: #F5F8EF;
+  --lp-surface: #FFFFFF;
+  --lp-ink: #131612;
+  --lp-muted: #555A53;
+  --lp-nav: #3D423B;
+  --lp-green: #08482D;
+  --lp-green-hover: #04301D;
+  --lp-green-dark: #06331F;
+  --lp-green-track: #2F6A4D;
+  --lp-pill: #DAE7C7;
+  --lp-pill-ink: #17402A;
+  --lp-tint: #EAF1DF;
+  --lp-border: #DEE5D3;
+  --lp-muted-on-dark: #BFD3C4;
+  --lp-score-muted: #C5DACD;
+  --lp-amber-ink: #7A5A12;
+  --lp-amber-border: #96701F;
+  --lp-amber-bg: #FAF3E1;
+  --lp-amber-dark: #E5C57A;
+
+  background-color: var(--lp-bg);
+  color: var(--lp-ink);
+  font-family: "InterVariable", Inter, system-ui, sans-serif;
+}
+
+.landing-card-row {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.landing-card-row::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 1320px) {
+  .landing-card-tilt-left {
+    transform: perspective(900px) rotateY(10deg);
+  }
+  .landing-card-tilt-right {
+    transform: perspective(900px) rotateY(-10deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-card-tilt-left,
+  .landing-card-tilt-right {
+    transform: none;
+  }
 }
 
 @layer base {
@@ -67,7 +122,7 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-800 antialiased;
+    @apply bg-[#F7F5F0] text-[#181715] antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
@@ -138,15 +193,15 @@
 
   /* Surface and card classes */
   .app-header {
-    @apply bg-white border-b border-slate-200/90 shadow-xs;
+    @apply bg-white border-b border-[#E3E0D8];
   }
 
   .clean-card {
-    @apply bg-white rounded-xl border border-slate-200/90 shadow-card transition-all duration-150;
+    @apply bg-white rounded-xl border border-[#E3E0D8] shadow-card transition-colors duration-150;
   }
 
   .clean-card-interactive {
-    @apply bg-white rounded-xl border border-slate-200/90 shadow-card hover:border-brand-300 hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200;
+    @apply bg-white rounded-xl border border-[#E3E0D8] shadow-card hover:border-[#D4D0C7] hover:shadow-card-hover transition-all duration-150;
   }
 
   /* Legacy button helpers for backwards compatibility with existing pages */
